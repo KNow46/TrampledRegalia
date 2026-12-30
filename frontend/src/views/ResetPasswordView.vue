@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useRoute } from 'vue-router'
 
+import { t, translateServerMessage } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -24,12 +25,12 @@ async function submitResetPassword() {
   successMessage.value = ''
 
   if (!token.value) {
-    errorMessage.value = 'The password reset token is missing from the URL.'
+    errorMessage.value = t('reset.missingToken')
     return
   }
 
   if (form.password !== form.repeatedPassword) {
-    errorMessage.value = 'The passwords do not match.'
+    errorMessage.value = t('reset.mismatch')
     return
   }
 
@@ -37,12 +38,12 @@ async function submitResetPassword() {
 
   try {
     const response = await authStore.resetPassword(token.value, form.password)
-    successMessage.value = response.detail
+    successMessage.value = translateServerMessage(response.detail)
     form.password = ''
     form.repeatedPassword = ''
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Could not set the new password.'
+      error instanceof Error ? error.message : t('reset.failed')
   } finally {
     isSubmitting.value = false
   }
@@ -52,13 +53,13 @@ async function submitResetPassword() {
 <template>
   <main class="auth-page">
     <section class="card auth-card">
-      <p class="eyebrow">New password</p>
-      <h1>Set a new password</h1>
-      <p class="muted">Your password must be at least 8 characters long.</p>
+      <p class="eyebrow">{{ $t('reset.eyebrow') }}</p>
+      <h1>{{ $t('reset.title') }}</h1>
+      <p class="muted">{{ $t('reset.intro') }}</p>
 
       <form class="form" @submit.prevent="submitResetPassword">
         <label>
-          New password
+          {{ $t('reset.newPassword') }}
           <input
             v-model="form.password"
             type="password"
@@ -70,7 +71,7 @@ async function submitResetPassword() {
         </label>
 
         <label>
-          Repeat password
+          {{ $t('reset.repeatPassword') }}
           <input
             v-model="form.repeatedPassword"
             type="password"
@@ -85,12 +86,12 @@ async function submitResetPassword() {
         <p v-if="successMessage" class="alert success">{{ successMessage }}</p>
 
         <button class="button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Saving...' : 'Save new password' }}
+          {{ isSubmitting ? $t('common.saving') : $t('reset.submit') }}
         </button>
       </form>
 
       <p class="auth-links">
-        <RouterLink to="/login">Back to login</RouterLink>
+        <RouterLink to="/login">{{ $t('common.backToLogin') }}</RouterLink>
       </p>
     </section>
   </main>

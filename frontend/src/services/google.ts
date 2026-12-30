@@ -22,6 +22,7 @@ interface GoogleButtonConfiguration {
   text: GoogleButtonText
   shape: 'pill' | 'rectangular'
   width?: number
+  locale?: string
 }
 
 interface GoogleAccountsId {
@@ -85,6 +86,7 @@ export async function renderGoogleButton(
   container: HTMLElement,
   onCredential: (credential: string) => void,
   text: GoogleButtonText,
+  locale: string,
 ): Promise<void> {
   if (!GOOGLE_CLIENT_ID) {
     throw new Error('Google login is not configured.')
@@ -105,7 +107,9 @@ export async function renderGoogleButton(
     },
   })
 
+  container.replaceChildren()
   window.google.accounts.id.renderButton(container, {
+    locale,
     theme: 'outline',
     size: 'large',
     text,

@@ -41,6 +41,12 @@ cd backend && uv run pre-commit run --all-files && uv run pytest
 cd frontend && npm run check && npm run build
 ```
 
+## Languages
+
+English and Polish. The choice is stored on the account (`users.language`) and used for the interface and e-mails.
+To add a language: a locale file and flag in `frontend/src/i18n/`, and the name and e-mail texts in the backend
+(`app/core/language.py`, `app/services/auth.py`).
+
 ## Database
 
 - New migration after changing models (in `backend/`): `uv run alembic revision --autogenerate -m "describe-change"`

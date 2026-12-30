@@ -1,3 +1,5 @@
+import { t, translateServerMessage } from '@/i18n'
+
 function normalizeApiBaseUrl(value: string): string {
   const trimmedValue = value.trim()
   const urlWithProtocol = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmedValue)
@@ -17,6 +19,7 @@ export interface User {
   username: string
   is_active: boolean
   is_verified: boolean
+  language: string
   created_at: string
 }
 
@@ -100,10 +103,7 @@ export async function apiFetch<T>(
         options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
-    throw new ApiError(
-      `Could not connect to API at ${API_BASE_URL}. Make sure the backend is running and CORS allows this frontend origin.`,
-      0,
-    )
+    throw new ApiError(t('api.unreachable', { url: API_BASE_URL }), 0)
   }
 
   const contentType = response.headers.get('content-type')
@@ -113,7 +113,7 @@ export async function apiFetch<T>(
 
   if (!response.ok) {
     throw new ApiError(
-      getErrorMessage(payload, response.statusText),
+      translateServerMessage(getErrorMessage(payload, response.statusText)),
       response.status,
     )
   }

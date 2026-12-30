@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.language import DEFAULT_LANGUAGE, Language
+
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -21,6 +23,7 @@ class UserRead(BaseModel):
     username: str
     is_active: bool
     is_verified: bool
+    language: str
     created_at: datetime
 
 
@@ -28,6 +31,7 @@ class RegisterRequest(BaseModel):
     email: str = Field(max_length=255)
     username: str = Field(min_length=3, max_length=50)
     password: str = Field(min_length=8, max_length=128)
+    language: Language = DEFAULT_LANGUAGE
 
     @field_validator("email")
     @classmethod
@@ -57,6 +61,12 @@ class LoginRequest(BaseModel):
 
 class GoogleAuthRequest(BaseModel):
     credential: str = Field(min_length=16, max_length=4096)
+    # Only used when this sign-in creates the account.
+    language: Language = DEFAULT_LANGUAGE
+
+
+class UpdateUserRequest(BaseModel):
+    language: Language
 
 
 class TokenResponse(BaseModel):

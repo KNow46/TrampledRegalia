@@ -12,6 +12,7 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import settings
+from app.core.language import DEFAULT_LANGUAGE
 from app.core.security import (
     create_access_token,
     generate_urlsafe_token,
@@ -32,6 +33,7 @@ from app.schemas.auth import (
     RegisterRequest,
     ResetPasswordRequest,
     TokenResponse,
+    UpdateUserRequest,
     UserRead,
     normalize_email,
 )
@@ -48,26 +50,60 @@ def _password_reset_link(token: str) -> str:
     return f"{settings.frontend_url.rstrip('/')}/reset-password?token={token}"
 
 
+EMAIL_TEXTS = {
+    "en": {
+        "verification_subject": "Confirm your email address",
+        "verification_body": (
+            "Thanks for creating your Trampled Regalia account. Confirm your email address by opening this link:\n"
+            "{link}\n\n"
+            "This link expires in {hours} hours."
+        ),
+        "reset_subject": "Reset your password",
+        "reset_body": (
+            "Open this link to set a new password for your Trampled Regalia account:\n"
+            "{link}\n\n"
+            "This link expires in {minutes} minutes."
+        ),
+    },
+    "pl": {
+        "verification_subject": "Potwierdź swój adres e-mail",
+        "verification_body": (
+            "Dziękujemy za założenie konta w Trampled Regalia. Potwierdź adres e-mail, otwierając ten link:\n"
+            "{link}\n\n"
+            "Czas ważności linku w godzinach: {hours}."
+        ),
+        "reset_subject": "Ustaw nowe hasło",
+        "reset_body": (
+            "Otwórz ten link, aby ustawić nowe hasło do konta Trampled Regalia:\n"
+            "{link}\n\n"
+            "Czas ważności linku w minutach: {minutes}."
+        ),
+    },
+}
+
+
+def _email_texts(user: User) -> dict[str, str]:
+    return EMAIL_TEXTS.get(user.language, EMAIL_TEXTS[DEFAULT_LANGUAGE])
+
+
 async def _send_verification_email(user: User, token: str) -> None:
+    texts = _email_texts(user)
     await email_service.send_email(
         to_email=user.email,
-        subject="Confirm your email address",
-        body=(
-            "Thanks for creating your Trampled Regalia account. Confirm your email address by opening this link:\n"
-            f"{_verification_link(token)}\n\n"
-            f"This link expires in {settings.email_verification_token_expire_hours} hours."
+        subject=texts["verification_subject"],
+        body=texts["verification_body"].format(
+            link=_verification_link(token), hours=settings.email_verification_token_expire_hours
         ),
     )
 
 
 async def _send_password_reset_email(user: User, token: str) -> None:
+    texts = _email_texts(user)
     await email_service.send_email(
         to_email=user.email,
-        subject="Reset your password",
-        body=(
-            "Open this link to set a new password for your Trampled Regalia account:\n"
-            f"{_password_reset_link(token)}\n\n"
-            f"This link expires in {settings.password_reset_token_expire_minutes} minutes."
+        subject=texts["reset_subject"],
+        body=texts["reset_body"].format(
+            link=_password_reset_link(token), minutes=settings.password_reset_token_expire_minutes
         ),
     )
 
@@ -121,6 +157,7 @@ async def register_user(session: AsyncSession, payload: RegisterRequest) -> User
         email=payload.email,
         hashed_password=get_password_hash(payload.password),
         username=payload.username,
+        language=payload.language,
     )
     session.add(user)
     try:
@@ -255,6 +292,7 @@ async def authenticate_google_user(session: AsyncSession, payload: GoogleAuthReq
             username=await _generate_google_username(session, email),
             google_sub=google_sub,
             is_verified=True,
+            language=payload.language,
         )
 
     session.add(user)
@@ -268,6 +306,14 @@ async def authenticate_google_user(session: AsyncSession, payload: GoogleAuthReq
         ) from exc
     await session.refresh(user)
     return _token_response_for_user(user)
+
+
+async def update_user(session: AsyncSession, user: User, payload: UpdateUserRequest) -> User:
+    user.language = payload.language
+    user.updated_at = utcnow()
+    session.add(user)
+    await session.commit()
+    return user
 
 
 async def confirm_email(session: AsyncSession, token: str) -> User:

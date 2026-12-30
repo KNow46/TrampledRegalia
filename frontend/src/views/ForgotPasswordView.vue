@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import { t, translateServerMessage } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -17,12 +18,10 @@ async function submitForgotPassword() {
 
   try {
     const response = await authStore.requestPasswordReset(email.value)
-    successMessage.value = response.detail
+    successMessage.value = translateServerMessage(response.detail)
   } catch (error) {
     errorMessage.value =
-      error instanceof Error
-        ? error.message
-        : 'Could not send the password reset link.'
+      error instanceof Error ? error.message : t('forgot.failed')
   } finally {
     isSubmitting.value = false
   }
@@ -32,16 +31,15 @@ async function submitForgotPassword() {
 <template>
   <main class="auth-page">
     <section class="card auth-card">
-      <p class="eyebrow">Password reset</p>
-      <h1>Forgot your password?</h1>
+      <p class="eyebrow">{{ $t('forgot.eyebrow') }}</p>
+      <h1>{{ $t('forgot.title') }}</h1>
       <p class="muted">
-        Enter your account email and we will send you a link to set a new
-        password.
+        {{ $t('forgot.intro') }}
       </p>
 
       <form class="form" @submit.prevent="submitForgotPassword">
         <label>
-          E-mail
+          {{ $t('common.email') }}
           <input
             v-model.trim="email"
             type="email"
@@ -54,12 +52,12 @@ async function submitForgotPassword() {
         <p v-if="successMessage" class="alert success">{{ successMessage }}</p>
 
         <button class="button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Sending...' : 'Send reset link' }}
+          {{ isSubmitting ? $t('common.sending') : $t('forgot.submit') }}
         </button>
       </form>
 
       <p class="auth-links">
-        <RouterLink to="/login">Back to login</RouterLink>
+        <RouterLink to="/login">{{ $t('common.backToLogin') }}</RouterLink>
       </p>
     </section>
   </main>

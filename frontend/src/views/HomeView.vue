@@ -2,13 +2,16 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { t } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const router = useRouter()
 
 const verificationStatus = computed(() =>
-  authStore.user?.is_verified ? 'Verified' : 'Not verified',
+  authStore.user?.is_verified
+    ? t('dashboard.verified')
+    : t('dashboard.notVerified'),
 )
 
 async function logout() {
@@ -21,22 +24,26 @@ async function logout() {
   <main class="page page-center">
     <section v-if="authStore.user" class="panel dashboard-panel">
       <div>
-        <h1>Hello, {{ authStore.user.username }}</h1>
-        <p>You are logged in.</p>
+        <h1>
+          {{ $t('dashboard.greeting', { name: authStore.user.username }) }}
+        </h1>
+        <p>{{ $t('dashboard.loggedIn') }}</p>
       </div>
 
       <dl class="account-list">
         <div>
-          <dt>Email</dt>
+          <dt>{{ $t('common.email') }}</dt>
           <dd>{{ authStore.user.email }}</dd>
         </div>
         <div>
-          <dt>Account</dt>
+          <dt>{{ $t('dashboard.account') }}</dt>
           <dd>{{ verificationStatus }}</dd>
         </div>
       </dl>
 
-      <button class="button" type="button" @click="logout">Log out</button>
+      <button class="button" type="button" @click="logout">
+        {{ $t('nav.logout') }}
+      </button>
     </section>
   </main>
 </template>

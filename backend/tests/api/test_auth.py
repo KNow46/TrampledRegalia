@@ -220,3 +220,25 @@ class TestAuthRoutes:
 
         assert response.status_code == 200
         assert sent_emails == []
+
+    async def test_language_is_saved_used_in_emails_and_can_be_changed(self, client: AsyncClient, monkeypatch) -> None:
+        sent_emails: list[dict[str, str]] = []
+
+        async def capture_email(to_email: str, subject: str, body: str) -> None:
+            sent_emails.append({"subject": subject, "body": body})
+
+        monkeypatch.setattr("app.services.email.send_email", capture_email)
+        credentials = {"email": "pl@example.com", "password": "secret-password"}
+
+        registered = await client.post("/auth/register", json={**credentials, "username": "polish", "language": "pl"})
+        assert registered.json()["language"] == "pl"
+        assert sent_emails[0]["subject"] == "Potwierdź swój adres e-mail"
+
+        await client.post("/auth/confirm-email", json={"token": _extract_token(sent_emails[0]["body"])})
+        token = (await client.post("/auth/login", json=credentials)).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        changed = await client.patch("/auth/me", json={"language": "en"}, headers=headers)
+        assert changed.json()["language"] == "en"
+        assert (await client.get("/auth/me", headers=headers)).json()["language"] == "en"
+        assert (await client.patch("/auth/me", json={"language": "xx"}, headers=headers)).status_code == 422

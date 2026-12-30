@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
+import { type Locale, locale, setLocale } from '@/i18n'
 import {
   apiFetch,
   type MessageResponse,
@@ -32,6 +33,7 @@ export const useAuthStore = defineStore('auth', () => {
   function setSession(payload: TokenResponse) {
     token.value = payload.access_token
     user.value = payload.user
+    setLocale(payload.user.language)
     hasLoadedCurrentUser.value = true
     localStorage.setItem(TOKEN_STORAGE_KEY, payload.access_token)
   }
@@ -46,7 +48,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function register(payload: RegisterPayload): Promise<User> {
     return apiFetch<User>('/auth/register', {
       method: 'POST',
-      body: payload,
+      body: { ...payload, language: locale.value },
     })
   }
 
@@ -61,7 +63,7 @@ export const useAuthStore = defineStore('auth', () => {
   async function loginWithGoogle(credential: string) {
     const session = await apiFetch<TokenResponse>('/auth/google', {
       method: 'POST',
-      body: { credential },
+      body: { credential, language: locale.value },
     })
     setSession(session)
   }
@@ -80,12 +82,30 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       user.value = await apiFetch<User>('/auth/me', { token: token.value })
       hasLoadedCurrentUser.value = true
+      setLocale(user.value.language)
       return user.value
     } catch (error) {
       logout()
       throw error
     } finally {
       isLoading.value = false
+    }
+  }
+
+  async function changeLanguage(language: Locale) {
+    const previous = locale.value
+    setLocale(language)
+    if (!isAuthenticated.value) return
+
+    try {
+      user.value = await apiFetch<User>('/auth/me', {
+        method: 'PATCH',
+        body: { language },
+        token: token.value,
+      })
+    } catch {
+      // Not saved: show what the account still has.
+      setLocale(previous)
     }
   }
 
@@ -121,6 +141,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
+    changeLanguage,
     confirmEmail,
     hasLoadedCurrentUser,
     isAuthenticated,

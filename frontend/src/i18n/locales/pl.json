@@ -1,0 +1,114 @@
+{
+  "common": {
+    "language": "Język",
+    "or": "lub",
+    "email": "E-mail",
+    "password": "Hasło",
+    "sending": "Wysyłanie...",
+    "saving": "Zapisywanie...",
+    "backToLogin": "Wróć do logowania"
+  },
+  "nav": {
+    "label": "Nawigacja główna",
+    "dashboard": "Panel",
+    "logout": "Wyloguj",
+    "login": "Zaloguj się",
+    "register": "Rejestracja"
+  },
+  "welcome": {
+    "intro": "Zaloguj się do panelu lub załóż konto."
+  },
+  "dashboard": {
+    "greeting": "Cześć, {name}",
+    "loggedIn": "Jesteś zalogowany.",
+    "account": "Konto",
+    "verified": "Potwierdzone",
+    "notVerified": "Niepotwierdzone"
+  },
+  "login": {
+    "title": "Zaloguj się",
+    "submit": "Zaloguj się",
+    "submitting": "Logowanie...",
+    "google": "Logowanie przez Google...",
+    "verificationEmail": "E-mail do weryfikacji",
+    "sendAgain": "Wyślij ponownie",
+    "createAccount": "Załóż konto",
+    "resetPassword": "Zresetuj hasło",
+    "failed": "Nie udało się zalogować.",
+    "googleFailed": "Nie udało się zalogować przez Google.",
+    "googleInitFailed": "Nie udało się uruchomić logowania Google.",
+    "emailFailed": "Nie udało się wysłać e-maila."
+  },
+  "register": {
+    "title": "Rejestracja",
+    "username": "Nazwa użytkownika",
+    "confirmPassword": "Powtórz hasło",
+    "submit": "Załóż konto",
+    "submitting": "Tworzenie...",
+    "google": "Logowanie przez Google...",
+    "haveAccount": "Mam już konto",
+    "mismatch": "Hasła nie są takie same.",
+    "success": "Konto utworzone. Sprawdź pocztę.",
+    "failed": "Nie udało się utworzyć konta.",
+    "googleFailed": "Nie udało się kontynuować z Google.",
+    "googleInitFailed": "Nie udało się uruchomić rejestracji Google."
+  },
+  "confirm": {
+    "eyebrow": "Potwierdzenie e-maila",
+    "title": "Aktywacja konta",
+    "intro": "Sprawdzamy link aktywacyjny wysłany na Twój adres e-mail.",
+    "confirming": "Potwierdzanie adresu e-mail...",
+    "tryAgain": "Spróbuj ponownie",
+    "goToLogin": "Przejdź do logowania",
+    "missingToken": "W adresie brakuje tokenu potwierdzającego.",
+    "failed": "Nie udało się potwierdzić adresu e-mail."
+  },
+  "forgot": {
+    "eyebrow": "Reset hasła",
+    "title": "Nie pamiętasz hasła?",
+    "intro": "Podaj e-mail swojego konta, a wyślemy link do ustawienia nowego hasła.",
+    "submit": "Wyślij link",
+    "failed": "Nie udało się wysłać linku do zmiany hasła."
+  },
+  "reset": {
+    "eyebrow": "Nowe hasło",
+    "title": "Ustaw nowe hasło",
+    "intro": "Hasło musi mieć co najmniej 8 znaków.",
+    "newPassword": "Nowe hasło",
+    "repeatPassword": "Powtórz hasło",
+    "submit": "Zapisz nowe hasło",
+    "missingToken": "W adresie brakuje tokenu zmiany hasła.",
+    "mismatch": "Hasła nie są takie same.",
+    "failed": "Nie udało się ustawić nowego hasła."
+  },
+  "api": {
+    "unreachable": "Nie można połączyć się z API pod adresem {url}. Sprawdź, czy backend działa i czy CORS dopuszcza tę stronę."
+  },
+  "server": {
+    "session": "Sesja wygasła. Zaloguj się ponownie.",
+    "notVerified": "Adres e-mail nie jest potwierdzony.",
+    "emailTaken": "Konto z tym adresem e-mail już istnieje.",
+    "badLogin": "Nieprawidłowy e-mail lub hasło.",
+    "inactive": "Konto jest nieaktywne.",
+    "googleOff": "Logowanie Google nie jest skonfigurowane.",
+    "googleInvalid": "Nieprawidłowe dane logowania Google.",
+    "googleUnverifiable": "Nie udało się zweryfikować logowania Google.",
+    "googleIssuer": "Nieprawidłowe dane logowania Google.",
+    "googleNoEmail": "Konto Google nie udostępniło adresu e-mail.",
+    "googleNotVerified": "Adres e-mail konta Google nie jest potwierdzony.",
+    "googleEmail": "Nieprawidłowy adres e-mail konta Google.",
+    "googleOtherAccount": "Ten e-mail jest połączony z innym kontem Google.",
+    "googleLinked": "To konto Google jest już połączone z innym użytkownikiem.",
+    "confirmExpired": "Link potwierdzający jest nieprawidłowy lub wygasł.",
+    "confirmInvalid": "Link potwierdzający jest nieprawidłowy.",
+    "resetExpired": "Link do zmiany hasła jest nieprawidłowy lub wygasł.",
+    "resetInvalid": "Link do zmiany hasła jest nieprawidłowy.",
+    "confirmed": "Adres e-mail potwierdzony.",
+    "verificationSent": "Jeśli konto istnieje i nie jest potwierdzone, wysłaliśmy e-mail z linkiem.",
+    "resetSent": "Jeśli konto istnieje, wysłaliśmy e-mail do zmiany hasła.",
+    "passwordReset": "Hasło zostało zmienione.",
+    "usernameTaken": "Ta nazwa użytkownika jest zajęta.",
+    "userTaken": "Ten e-mail lub nazwa użytkownika są zajęte.",
+    "googleUsername": "Nie udało się utworzyć nazwy użytkownika."
+  }
+}

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { locale, t } from '@/i18n'
 import { isGoogleAuthConfigured, renderGoogleButton } from '@/services/google'
 import { useAuthStore } from '@/stores/auth'
 
@@ -34,7 +35,7 @@ async function submitRegister() {
   successMessage.value = ''
 
   if (form.password !== form.confirmPassword) {
-    errorMessage.value = 'Passwords do not match.'
+    errorMessage.value = t('register.mismatch')
     return
   }
 
@@ -47,14 +48,14 @@ async function submitRegister() {
       password: form.password,
     })
 
-    successMessage.value = 'Account created. Check your email.'
+    successMessage.value = t('register.success')
     form.email = ''
     form.username = ''
     form.password = ''
     form.confirmPassword = ''
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Could not create the account.'
+      error instanceof Error ? error.message : t('register.failed')
   } finally {
     isSubmitting.value = false
   }
@@ -70,13 +71,13 @@ async function handleGoogleCredential(credential: string) {
     await redirectAfterAuth()
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Could not continue with Google.'
+      error instanceof Error ? error.message : t('register.googleFailed')
   } finally {
     isGoogleSubmitting.value = false
   }
 }
 
-onMounted(async () => {
+async function showGoogleButton() {
   if (!isGoogleAuthConfigured || !googleButton.value) {
     return
   }
@@ -86,24 +87,26 @@ onMounted(async () => {
       googleButton.value,
       handleGoogleCredential,
       'signup_with',
+      locale.value,
     )
   } catch (error) {
     errorMessage.value =
-      error instanceof Error
-        ? error.message
-        : 'Could not initialize Google sign-up.'
+      error instanceof Error ? error.message : t('register.googleInitFailed')
   }
-})
+}
+
+onMounted(showGoogleButton)
+watch(locale, showGoogleButton)
 </script>
 
 <template>
   <main class="page page-center">
     <section class="panel form-panel">
-      <h1>Register</h1>
+      <h1>{{ $t('register.title') }}</h1>
 
       <form class="form" @submit.prevent="submitRegister">
         <label>
-          Email
+          {{ $t('common.email') }}
           <input
             v-model.trim="form.email"
             type="email"
@@ -114,7 +117,7 @@ onMounted(async () => {
         </label>
 
         <label>
-          Username
+          {{ $t('register.username') }}
           <input
             v-model.trim="form.username"
             type="text"
@@ -127,7 +130,7 @@ onMounted(async () => {
         </label>
 
         <label>
-          Password
+          {{ $t('common.password') }}
           <input
             v-model="form.password"
             type="password"
@@ -139,7 +142,7 @@ onMounted(async () => {
         </label>
 
         <label>
-          Confirm password
+          {{ $t('register.confirmPassword') }}
           <input
             v-model="form.confirmPassword"
             type="password"
@@ -154,18 +157,22 @@ onMounted(async () => {
         <p v-if="successMessage" class="alert success">{{ successMessage }}</p>
 
         <button class="button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Creating...' : 'Create account' }}
+          {{ isSubmitting ? $t('register.submitting') : $t('register.submit') }}
         </button>
       </form>
 
       <div v-if="isGoogleAuthConfigured" class="oauth-section">
-        <div class="oauth-divider"><span>or</span></div>
+        <div class="oauth-divider">
+          <span>{{ $t('common.or') }}</span>
+        </div>
         <div ref="googleButton" class="google-button"></div>
-        <p v-if="isGoogleSubmitting" class="muted">Continuing with Google...</p>
+        <p v-if="isGoogleSubmitting" class="muted">
+          {{ $t('register.google') }}
+        </p>
       </div>
 
       <div class="links-row">
-        <RouterLink to="/login">I already have an account</RouterLink>
+        <RouterLink to="/login">{{ $t('register.haveAccount') }}</RouterLink>
       </div>
     </section>
   </main>

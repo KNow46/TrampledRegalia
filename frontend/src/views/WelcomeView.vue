@@ -6,11 +6,15 @@ import { RouterLink } from 'vue-router'
   <main class="page page-center">
     <section class="panel hero-panel">
       <h1>Trampled Regalia</h1>
-      <p>Log in to your dashboard or create an account.</p>
+      <p>{{ $t('welcome.intro') }}</p>
 
       <div class="button-row">
-        <RouterLink class="button" to="/login">Log in</RouterLink>
-        <RouterLink class="button ghost" to="/register">Register</RouterLink>
+        <RouterLink class="button" to="/login">{{
+          $t('nav.login')
+        }}</RouterLink>
+        <RouterLink class="button ghost" to="/register">{{
+          $t('nav.register')
+        }}</RouterLink>
       </div>
     </section>
   </main>

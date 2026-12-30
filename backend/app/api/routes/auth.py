@@ -13,6 +13,7 @@ from app.schemas.auth import (
     RegisterRequest,
     ResetPasswordRequest,
     TokenResponse,
+    UpdateUserRequest,
     UserRead,
 )
 from app.services.auth import (
@@ -23,6 +24,7 @@ from app.services.auth import (
     request_password_reset,
     resend_verification_email,
     reset_password,
+    update_user,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -79,3 +81,12 @@ async def reset_user_password(
 @router.get("/me", response_model=UserRead)
 async def read_current_user(current_user: User = Depends(get_current_verified_user)) -> User:
     return current_user
+
+
+@router.patch("/me", response_model=UserRead)
+async def edit_current_user(
+    payload: UpdateUserRequest,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    return await update_user(session, current_user, payload)

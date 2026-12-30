@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 
+import LanguagePicker from '@/components/LanguagePicker.vue'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -17,16 +18,21 @@ async function logout() {
     <header class="topbar">
       <RouterLink class="brand" to="/">Trampled Regalia</RouterLink>
 
-      <nav class="nav" aria-label="Main navigation">
-        <template v-if="authStore.isAuthenticated">
-          <RouterLink to="/dashboard">Dashboard</RouterLink>
-          <button type="button" @click="logout">Log out</button>
-        </template>
-        <template v-else>
-          <RouterLink to="/login">Log in</RouterLink>
-          <RouterLink to="/register">Register</RouterLink>
-        </template>
-      </nav>
+      <div class="topbar-end">
+        <nav class="nav" :aria-label="$t('nav.label')">
+          <template v-if="authStore.isAuthenticated">
+            <RouterLink to="/dashboard">{{ $t('nav.dashboard') }}</RouterLink>
+            <button type="button" @click="logout">
+              {{ $t('nav.logout') }}
+            </button>
+          </template>
+          <template v-else>
+            <RouterLink to="/login">{{ $t('nav.login') }}</RouterLink>
+            <RouterLink to="/register">{{ $t('nav.register') }}</RouterLink>
+          </template>
+        </nav>
+        <LanguagePicker />
+      </div>
     </header>
 
     <RouterView />

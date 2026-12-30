@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { locale, t, translateServerMessage } from '@/i18n'
 import { ApiError } from '@/services/api'
 import { isGoogleAuthConfigured, renderGoogleButton } from '@/services/google'
 import { useAuthStore } from '@/stores/auth'
@@ -46,7 +47,7 @@ async function submitLogin() {
       showResend.value = error.status === 403
       resendEmail.value = form.email
     } else {
-      errorMessage.value = 'Could not log in.'
+      errorMessage.value = t('login.failed')
     }
   } finally {
     isSubmitting.value = false
@@ -60,10 +61,10 @@ async function resendVerification() {
 
   try {
     const response = await authStore.resendVerification(resendEmail.value)
-    successMessage.value = response.detail
+    successMessage.value = translateServerMessage(response.detail)
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Could not send the email.'
+      error instanceof Error ? error.message : t('login.emailFailed')
   } finally {
     isResending.value = false
   }
@@ -80,13 +81,13 @@ async function handleGoogleCredential(credential: string) {
     await redirectAfterAuth()
   } catch (error) {
     errorMessage.value =
-      error instanceof Error ? error.message : 'Could not log in with Google.'
+      error instanceof Error ? error.message : t('login.googleFailed')
   } finally {
     isGoogleSubmitting.value = false
   }
 }
 
-onMounted(async () => {
+async function showGoogleButton() {
   if (!isGoogleAuthConfigured || !googleButton.value) {
     return
   }
@@ -96,24 +97,26 @@ onMounted(async () => {
       googleButton.value,
       handleGoogleCredential,
       'signin_with',
+      locale.value,
     )
   } catch (error) {
     errorMessage.value =
-      error instanceof Error
-        ? error.message
-        : 'Could not initialize Google login.'
+      error instanceof Error ? error.message : t('login.googleInitFailed')
   }
-})
+}
+
+onMounted(showGoogleButton)
+watch(locale, showGoogleButton)
 </script>
 
 <template>
   <main class="page page-center">
     <section class="panel form-panel">
-      <h1>Log in</h1>
+      <h1>{{ $t('login.title') }}</h1>
 
       <form class="form" @submit.prevent="submitLogin">
         <label>
-          Email
+          {{ $t('common.email') }}
           <input
             v-model.trim="form.email"
             type="email"
@@ -123,7 +126,7 @@ onMounted(async () => {
         </label>
 
         <label>
-          Password
+          {{ $t('common.password') }}
           <input
             v-model="form.password"
             type="password"
@@ -136,14 +139,16 @@ onMounted(async () => {
         <p v-if="successMessage" class="alert success">{{ successMessage }}</p>
 
         <button class="button" type="submit" :disabled="isSubmitting">
-          {{ isSubmitting ? 'Logging in...' : 'Log in' }}
+          {{ isSubmitting ? $t('login.submitting') : $t('login.submit') }}
         </button>
       </form>
 
       <div v-if="isGoogleAuthConfigured" class="oauth-section">
-        <div class="oauth-divider"><span>or</span></div>
+        <div class="oauth-divider">
+          <span>{{ $t('common.or') }}</span>
+        </div>
         <div ref="googleButton" class="google-button"></div>
-        <p v-if="isGoogleSubmitting" class="muted">Logging in with Google...</p>
+        <p v-if="isGoogleSubmitting" class="muted">{{ $t('login.google') }}</p>
       </div>
 
       <form
@@ -152,7 +157,7 @@ onMounted(async () => {
         @submit.prevent="resendVerification"
       >
         <label>
-          Verification email
+          {{ $t('login.verificationEmail') }}
           <input
             v-model.trim="resendEmail"
             type="email"
@@ -161,13 +166,15 @@ onMounted(async () => {
           />
         </label>
         <button class="button ghost" type="submit" :disabled="isResending">
-          {{ isResending ? 'Sending...' : 'Send again' }}
+          {{ isResending ? $t('common.sending') : $t('login.sendAgain') }}
         </button>
       </form>
 
       <div class="links-row">
-        <RouterLink to="/register">Create account</RouterLink>
-        <RouterLink to="/forgot-password">Reset password</RouterLink>
+        <RouterLink to="/register">{{ $t('login.createAccount') }}</RouterLink>
+        <RouterLink to="/forgot-password">{{
+          $t('login.resetPassword')
+        }}</RouterLink>
       </div>
     </section>
   </main>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import { t, translateServerMessage } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -16,7 +17,7 @@ const successMessage = ref('')
 
 async function confirmEmail() {
   if (!token.value) {
-    errorMessage.value = 'The confirmation token is missing from the URL.'
+    errorMessage.value = t('confirm.missingToken')
     return
   }
 
@@ -26,12 +27,10 @@ async function confirmEmail() {
 
   try {
     const response = await authStore.confirmEmail(token.value)
-    successMessage.value = response.detail
+    successMessage.value = translateServerMessage(response.detail)
   } catch (error) {
     errorMessage.value =
-      error instanceof Error
-        ? error.message
-        : 'Could not confirm the email address.'
+      error instanceof Error ? error.message : t('confirm.failed')
   } finally {
     isSubmitting.value = false
   }
@@ -45,14 +44,14 @@ onMounted(() => {
 <template>
   <main class="auth-page">
     <section class="card auth-card">
-      <p class="eyebrow">Email confirmation</p>
-      <h1>Account activation</h1>
+      <p class="eyebrow">{{ $t('confirm.eyebrow') }}</p>
+      <h1>{{ $t('confirm.title') }}</h1>
       <p class="muted">
-        We are verifying the activation link sent to your email address.
+        {{ $t('confirm.intro') }}
       </p>
 
       <p v-if="isSubmitting" class="alert info">
-        Confirming your email address...
+        {{ $t('confirm.confirming') }}
       </p>
       <p v-if="errorMessage" class="alert error">{{ errorMessage }}</p>
       <p v-if="successMessage" class="alert success">{{ successMessage }}</p>
@@ -64,9 +63,11 @@ onMounted(() => {
           type="button"
           @click="confirmEmail"
         >
-          Try again
+          {{ $t('confirm.tryAgain') }}
         </button>
-        <RouterLink class="button" to="/login">Go to login</RouterLink>
+        <RouterLink class="button" to="/login">{{
+          $t('confirm.goToLogin')
+        }}</RouterLink>
       </div>
     </section>
   </main>
