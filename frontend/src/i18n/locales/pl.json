@@ -13,7 +13,9 @@
     "dashboard": "Panel",
     "logout": "Wyloguj",
     "login": "Zaloguj się",
-    "register": "Rejestracja"
+    "register": "Rejestracja",
+    "install": "Zainstaluj aplikację",
+    "installHelp": "Stuknij przycisk udostępniania w przeglądarce, a potem „Do ekranu początkowego”."
   },
   "welcome": {
     "intro": "Zaloguj się do panelu lub załóż konto."

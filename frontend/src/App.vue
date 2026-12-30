@@ -1,11 +1,19 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 
 import LanguagePicker from '@/components/LanguagePicker.vue'
+import { canInstall, install, needsManualInstall } from '@/services/install'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const showInstallHelp = ref(false)
+
+function onInstall() {
+  if (needsManualInstall) showInstallHelp.value = !showInstallHelp.value
+  else void install()
+}
 
 async function logout() {
   authStore.logout()
@@ -30,10 +38,22 @@ async function logout() {
             <RouterLink to="/login">{{ $t('nav.login') }}</RouterLink>
             <RouterLink to="/register">{{ $t('nav.register') }}</RouterLink>
           </template>
+          <button
+            v-if="canInstall"
+            type="button"
+            :aria-expanded="needsManualInstall ? showInstallHelp : undefined"
+            @click="onInstall"
+          >
+            {{ $t('nav.install') }}
+          </button>
         </nav>
         <LanguagePicker />
       </div>
     </header>
+
+    <p v-if="showInstallHelp" class="alert info">
+      {{ $t('nav.installHelp') }}
+    </p>
 
     <RouterView />
   </div>

@@ -13,7 +13,9 @@
     "dashboard": "Dashboard",
     "logout": "Log out",
     "login": "Log in",
-    "register": "Register"
+    "register": "Register",
+    "install": "Install app",
+    "installHelp": "Tap the Share button in your browser, then “Add to Home Screen”."
   },
   "welcome": {
     "intro": "Log in to your dashboard or create an account."

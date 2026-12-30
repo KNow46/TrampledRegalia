@@ -47,6 +47,11 @@ English and Polish. The choice is stored on the account (`users.language`) and u
 To add a language: a locale file and flag in `frontend/src/i18n/`, and the name and e-mail texts in the backend
 (`app/core/language.py`, `app/services/auth.py`).
 
+## Install as an app
+
+The "Install app" button appears where the browser allows it, which needs HTTPS or `localhost`. Name and colors
+are in `frontend/public/manifest.webmanifest`; replace the placeholder icons next to it with your own.
+
 ## Database
 
 - New migration after changing models (in `backend/`): `uv run alembic revision --autogenerate -m "describe-change"`

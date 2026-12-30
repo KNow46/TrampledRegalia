@@ -385,3 +385,20 @@ h2 {
   background: var(--color-background-mute);
   font-weight: 600;
 }
+
+.app-shell > .alert {
+  margin-bottom: 1rem;
+}
+
+/* On a phone the navigation wraps: keep the picker in the corner, next to the name. */
+@media (max-width: 620px) {
+  .topbar {
+    position: relative;
+  }
+
+  .topbar .language-picker {
+    position: absolute;
+    top: -0.65rem;
+    right: 0;
+  }
+}
