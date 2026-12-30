@@ -1,0 +1,56 @@
+:root {
+  --color-background: #f7f4ee;
+  --color-background-soft: #fffaf1;
+  --color-background-mute: #efe7d8;
+  --color-border: rgba(61, 45, 31, 0.14);
+  --color-border-hover: rgba(61, 45, 31, 0.28);
+  --color-heading: #24170f;
+  --color-muted: #7f6b5b;
+  --color-primary: #8d4427;
+  --color-primary-dark: #66301f;
+  --color-success: #146c43;
+  --color-success-bg: #e8f5ee;
+  --color-error: #a32020;
+  --color-error-bg: #fdecec;
+  --color-info: #315d88;
+  --color-info-bg: #edf5ff;
+  --color-text: #3d2d1f;
+  --shadow-card: 0 18px 60px rgba(61, 45, 31, 0.12);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--color-text);
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(141, 68, 39, 0.14),
+      transparent 34rem
+    ),
+    var(--color-background);
+  line-height: 1.6;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    'Fira Sans',
+    'Droid Sans',
+    'Helvetica Neue',
+    sans-serif;
+  font-size: 15px;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

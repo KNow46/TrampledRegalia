@@ -1,0 +1,52 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install uv
+      - run: uv sync --frozen --dev
+      - run: uv run pre-commit run --all-files
+      - run: uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  deploy:
+    # Off until the server is ready: set the repository variable DEPLOY_ENABLED to true.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    needs: [backend, frontend]
+    runs-on: [self-hosted, trampled-regalia]
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v4
+      # Secrets stay on the server, outside the repository checkout.
+      - run: test -f "$HOME/env/trampled-regalia.env" && ln -sf "$HOME/env/trampled-regalia.env" deploy/.env
+      - run: docker compose -f deploy/compose.yaml up -d --build
+      # Checkout replaces the Caddyfile, so the container has to mount the new one.
+      - run: docker compose -f deploy/compose.yaml up -d --force-recreate web
+      - run: curl --fail --retry 15 --retry-delay 2 --retry-all-errors "http://$(docker compose -f deploy/compose.yaml port web 80)/api/health/db"

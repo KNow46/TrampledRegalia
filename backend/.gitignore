@@ -1,0 +1,23 @@
+.idea/
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+
+# Test and type checker caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local virtual environments and env files
+.venv/
+.env
+
+# Local databases
+*.db
+*.sqlite3
+
+# Coverage reports
+.coverage
+coverage.xml
+htmlcov/

@@ -1,0 +1,42 @@
+name: trampled-regalia
+
+services:
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BACKEND_DATABASE_URL: sqlite:////data/app.db
+      BACKEND_FRONTEND_URL: ${PUBLIC_URL}
+      BACKEND_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    volumes:
+      - data:/data
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile_inline: |
+        FROM node:24-slim AS build
+        WORKDIR /app
+        COPY package.json package-lock.json ./
+        RUN npm ci
+        COPY . .
+        ARG VITE_API_BASE_URL
+        ARG VITE_GOOGLE_CLIENT_ID
+        RUN npm run build-only
+        FROM caddy:2-alpine
+        COPY --from=build /app/dist /srv
+      args:
+        VITE_API_BASE_URL: ${PUBLIC_URL}/api
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      - backend
+
+volumes:
+  data:
