@@ -30,3 +30,16 @@ export function forEachVisibleHex(
     for (let q = firstQ; q <= lastQ; q++) visit(q, r)
   }
 }
+
+/** Adds the outline of a hex to the current path. */
+export function traceHex(path: CanvasRenderingContext2D, q: number, r: number) {
+  const { x, y } = hexCenter(q, r)
+
+  path.moveTo(x, y - HEX_HEIGHT / 2)
+  path.lineTo(x + HEX_WIDTH / 2, y - HEX_HEIGHT / 4)
+  path.lineTo(x + HEX_WIDTH / 2, y + HEX_HEIGHT / 4)
+  path.lineTo(x, y + HEX_HEIGHT / 2)
+  path.lineTo(x - HEX_WIDTH / 2, y + HEX_HEIGHT / 4)
+  path.lineTo(x - HEX_WIDTH / 2, y - HEX_HEIGHT / 4)
+  path.closePath()
+}

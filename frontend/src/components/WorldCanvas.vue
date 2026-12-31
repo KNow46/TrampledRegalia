@@ -1,7 +1,18 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-import { forEachVisibleHex, HEX_HEIGHT, HEX_WIDTH, hexCenter } from '@/map/hex'
+import {
+  forEachVisibleHex,
+  HEX_HEIGHT,
+  HEX_WIDTH,
+  hexCenter,
+  traceHex,
+} from '@/map/hex'
+import {
+  RELATION_COLORS,
+  type TerritoryRelation,
+  territoryRelation,
+} from '@/map/ownership'
 import type { Territory, WorldMap } from '@/services/worlds'
 
 const props = defineProps<{ map: WorldMap }>()
@@ -72,11 +83,15 @@ function draw() {
   const top = camera.y - height / 2
   context.translate(-left, -top)
 
+  const highlighted: { tile: Territory; relation: TerritoryRelation }[] = []
+
   forEachVisibleHex(
     { left, top, right: left + width, bottom: top + height },
     (q, r) => {
       const tile = territories.get(key(q, r))
       if (!tile) return
+      const relation = territoryRelation(tile, props.map.player_id)
+      if (relation) highlighted.push({ tile, relation })
       const image = tile.has_castle ? images.castle : images.empty
       if (!image) return
       const { x, y } = hexCenter(q, r)
@@ -90,6 +105,30 @@ function draw() {
       )
     },
   )
+
+  // After all tiles, so that neighbouring images do not cover the highlight.
+  for (const { tile, relation } of highlighted) {
+    drawHighlight(context, tile, RELATION_COLORS[relation])
+  }
+}
+
+/** A tint over the whole tile: clear in the middle, strongest in the corners. */
+function drawHighlight(
+  context: CanvasRenderingContext2D,
+  tile: Territory,
+  color: string,
+) {
+  const { x, y } = hexCenter(tile.q, tile.r)
+  // HEX_HEIGHT / 2 is the distance from the centre to a corner.
+  const gradient = context.createRadialGradient(x, y, 0, x, y, HEX_HEIGHT / 2)
+  gradient.addColorStop(0, `rgba(${color}, 0)`)
+  gradient.addColorStop(0.5, `rgba(${color}, 0.08)`)
+  gradient.addColorStop(1, `rgba(${color}, 0.45)`)
+
+  context.fillStyle = gradient
+  context.beginPath()
+  traceHex(context, tile.q, tile.r)
+  context.fill()
 }
 
 function requestDraw() {
