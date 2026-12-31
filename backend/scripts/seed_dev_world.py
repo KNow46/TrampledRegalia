@@ -21,8 +21,8 @@ from app.schemas.auth import normalize_email
 WORLD_SIZE = 30
 SECOND_EMAIL = "player2@example.com"
 CASTLES = ((7, 7), (22, 22))  # (column, row)
-WALLS_LEVEL = 7
-WALLS_HP = 100  # placeholder until there is a game config
+CASTLE_BUILDINGS = {"walls": 7, "forge": 7, "barracks": 7, "well": 7}  # type: level
+BUILDING_HP = 100  # placeholder until there is a game config
 FIELDS_NEXT_TO_CASTLE = ((-1, 0), (1, 0))  # axial (q, r) offsets: west and east
 
 
@@ -84,10 +84,11 @@ async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
         await session.flush()
         session.add_all(
             Building(
-                territory_id=territory.id, building_type="walls", is_external=False, level=WALLS_LEVEL, hp=WALLS_HP
+                territory_id=territory.id, building_type=building_type, is_external=False, level=level, hp=BUILDING_HP
             )
             for territory in territories
             if territory.has_castle
+            for building_type, level in CASTLE_BUILDINGS.items()
         )
         await session.commit()
         print(f"Created world {world.id}: {WORLD_SIZE}x{WORLD_SIZE}, castles at {CASTLES[0]} and {CASTLES[1]}.")

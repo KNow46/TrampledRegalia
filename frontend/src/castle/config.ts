@@ -44,6 +44,67 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     ],
     layer: 10,
   },
+  forge: {
+    tiers: [
+      {
+        from: 1,
+        image: 'buildings/forge/1.png',
+        x: 34.8,
+        y: 57,
+        width: 16.5,
+      },
+      {
+        from: 6,
+        image: 'buildings/forge/2.png',
+        x: 34.8,
+        y: 57,
+        width: 16.5,
+      },
+      {
+        from: 11,
+        image: 'buildings/forge/3.png',
+        x: 34.8,
+        y: 57,
+        width: 16.5,
+      },
+    ],
+    layer: 20,
+  },
+  barracks: {
+    tiers: [
+      {
+        from: 1,
+        image: 'buildings/barracks/1.png',
+        x: 61.5,
+        y: 57.5,
+        width: 23,
+      },
+      {
+        from: 6,
+        image: 'buildings/barracks/2.png',
+        x: 61.5,
+        y: 57.5,
+        width: 23,
+      },
+      {
+        from: 11,
+        image: 'buildings/barracks/3.png',
+        x: 61.5,
+        y: 57.5,
+        width: 23,
+      },
+    ],
+    layer: 20,
+  },
+  well: {
+    tiers: [
+      { from: 1, image: 'buildings/well/1.png', x: 47.3, y: 60.7, width: 19 },
+      { from: 6, image: 'buildings/well/2.png', x: 47.3, y: 60.7, width: 19 },
+      { from: 11, image: 'buildings/well/3.png', x: 47.3, y: 60.7, width: 19 },
+    ],
+    // In front of the buildings, which stand further back.
+    layer: 30,
+  },
 }
 
 export interface Sprite extends Placement {
