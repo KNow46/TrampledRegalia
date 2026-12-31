@@ -60,6 +60,14 @@ onMounted(async () => {
           zIndex: sprite.layer,
         }"
       />
+      <span
+        v-for="sprite in sprites"
+        :key="`${sprite.type}-level`"
+        class="level"
+        :style="{ left: `${sprite.label.x}%`, top: `${sprite.label.y}%` }"
+      >
+        {{ $t('castle.level', { level: sprite.level }) }}
+      </span>
     </div>
     <p v-else-if="errorMessage" class="alert error">{{ errorMessage }}</p>
     <p v-else class="message">{{ $t('castle.loading') }}</p>
@@ -114,12 +122,27 @@ onMounted(async () => {
   pointer-events: none;
 }
 
+.level {
+  position: absolute;
+  z-index: 40;
+  translate: -50% -50%;
+  padding: 1px 8px;
+  border: 1px solid #d4a94f;
+  border-radius: 999px;
+  background: rgb(20 14 8 / 80%);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .message {
   color: var(--color-text);
 }
 
 .castle-back {
-  z-index: 20;
+  z-index: 50;
   position: absolute;
   top: 12px;
   left: 12px;

@@ -125,6 +125,7 @@
     "enterCastle": "Wejdź do zamku"
   },
   "castle": {
+    "level": "Poz. {level}",
     "title": "Zamek",
     "loading": "Wczytywanie zamku…",
     "back": "Wróć do mapy"

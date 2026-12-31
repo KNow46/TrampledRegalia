@@ -24,6 +24,8 @@ interface BuildingGraphics {
   tiers: ({ from: number; image: string } & Placement)[]
   /** A higher layer is drawn over a lower one. */
   layer: number
+  /** Where the level badge is centred, in percent of the background. */
+  label: { x: number; y: number }
 }
 
 export const BUILDINGS: Record<string, BuildingGraphics> = {
@@ -43,6 +45,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       { from: 11, image: 'buildings/walls/3.png', x: 49.2, y: 58.4, width: 59 },
     ],
     layer: 10,
+    label: { x: 49.5, y: 77 },
   },
   forge: {
     tiers: [
@@ -69,6 +72,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       },
     ],
     layer: 20,
+    label: { x: 34.5, y: 61 },
   },
   barracks: {
     tiers: [
@@ -95,6 +99,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       },
     ],
     layer: 20,
+    label: { x: 61, y: 62.8 },
   },
   well: {
     tiers: [
@@ -104,6 +109,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     ],
     // In front of the buildings, which stand further back.
     layer: 30,
+    label: { x: 47.3, y: 64.5 },
   },
 }
 
@@ -111,6 +117,8 @@ export interface Sprite extends Placement {
   type: string
   image: string
   layer: number
+  level: number
+  label: { x: number; y: number }
 }
 
 /** What to draw for a building, or null if it is not built or has no graphics yet. */
@@ -120,5 +128,6 @@ export function buildingSprite(type: string, level: number): Sprite | null {
   if (!graphics || !tier) return null
 
   const { image, x, y, width } = tier
-  return { type, image, x, y, width, layer: graphics.layer }
+  const { layer, label } = graphics
+  return { type, image, x, y, width, layer, level, label }
 }

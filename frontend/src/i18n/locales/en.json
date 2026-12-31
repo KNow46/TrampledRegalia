@@ -125,6 +125,7 @@
     "enterCastle": "Enter castle"
   },
   "castle": {
+    "level": "Lv. {level}",
     "title": "Castle",
     "loading": "Loading castle…",
     "back": "Back to map"
