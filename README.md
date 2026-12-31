@@ -57,7 +57,7 @@ are in `frontend/public/manifest.webmanifest`; replace the placeholder icons nex
 - New migration after changing models (in `backend/`): `uv run alembic revision --autogenerate -m "describe-change"`
 - Apply migrations: `uv run alembic upgrade head`
 - Delete all local data, keep the schema: `make clean-db`
-- Create a development world (100x100, two players, admin account): `make seed-world`. The passwords are printed once.
+- Create a development world (30x30, two players, admin account): `make seed-world`. The passwords are printed once.
 
 ## Admin panel
 

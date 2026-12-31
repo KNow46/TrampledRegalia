@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 
 import LanguagePicker from '@/components/LanguagePicker.vue'
 import { canInstall, install, needsManualInstall } from '@/services/install'
@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const showInstallHelp = ref(false)
 
 function onInstall() {
@@ -23,7 +24,7 @@ async function logout() {
 
 <template>
   <div class="app-shell">
-    <header class="topbar">
+    <header v-if="!route.meta.fullscreen" class="topbar">
       <RouterLink class="brand" to="/">Trampled Regalia</RouterLink>
 
       <div class="topbar-end">

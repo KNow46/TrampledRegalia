@@ -25,7 +25,11 @@
     "loggedIn": "You are logged in.",
     "account": "Account",
     "verified": "Verified",
-    "notVerified": "Not verified"
+    "notVerified": "Not verified",
+    "chooseWorld": "Choose a world",
+    "loadingWorlds": "Loading worlds…",
+    "noWorlds": "You are not playing in any world yet.",
+    "world": "World {id}"
   },
   "login": {
     "title": "Log in",
@@ -111,6 +115,11 @@
     "passwordReset": "Password has been reset",
     "usernameTaken": "User with this username already exists",
     "userTaken": "User with this email or username already exists",
-    "googleUsername": "Could not generate a unique username"
+    "googleUsername": "Could not generate a unique username",
+    "worldNotFound": "World not found"
+  },
+  "map": {
+    "loading": "Loading map…",
+    "back": "Back"
   }
 }

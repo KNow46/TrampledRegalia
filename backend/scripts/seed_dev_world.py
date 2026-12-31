@@ -1,4 +1,4 @@
-"""Create a 100x100 world with two players and one castle each. For local development only.
+"""Create a 30x30 world with two players, each with a castle and two fields next to it. For local development only.
 
 Run from backend/:  uv run python -m scripts.seed_dev_world
 """
@@ -18,9 +18,15 @@ from app.models import Player, Territory, User, World
 from app.repositories.users import get_user_by_email, get_user_by_username
 from app.schemas.auth import normalize_email
 
-WORLD_SIZE = 100
+WORLD_SIZE = 30
 SECOND_EMAIL = "player2@example.com"
-CASTLES = ((25, 25), (74, 74))
+CASTLES = ((7, 7), (22, 22))  # (column, row)
+FIELDS_NEXT_TO_CASTLE = ((-1, 0), (1, 0))  # axial (q, r) offsets: west and east
+
+
+def _to_axial(column: int, row: int) -> tuple[int, int]:
+    """Shift every second row back, so the map is a rectangle and not a rhombus."""
+    return column - row // 2, row
 
 
 async def _ensure_user(session: AsyncSession, email: str, password: str, is_admin: bool) -> tuple[User, bool]:
@@ -60,11 +66,17 @@ async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
         session.add_all(players)
         await session.flush()
 
-        owners = {coords: player.id for coords, player in zip(CASTLES, players, strict=True)}
+        castles, owners = set(), {}
+        for position, player in zip(CASTLES, players, strict=True):
+            q, r = _to_axial(*position)
+            castles.add((q, r))
+            owners[q, r] = player.id
+            for dq, dr in FIELDS_NEXT_TO_CASTLE:
+                owners[q + dq, r + dr] = player.id
         session.add_all(
-            Territory(world_id=world.id, q=q, r=r, owner_id=owners.get((q, r)), has_castle=(q, r) in owners)
-            for q in range(WORLD_SIZE)
-            for r in range(WORLD_SIZE)
+            Territory(world_id=world.id, q=q, r=r, owner_id=owners.get((q, r)), has_castle=(q, r) in castles)
+            for row in range(WORLD_SIZE)
+            for q, r in (_to_axial(column, row) for column in range(WORLD_SIZE))
         )
         await session.commit()
         print(f"Created world {world.id}: {WORLD_SIZE}x{WORLD_SIZE}, castles at {CASTLES[0]} and {CASTLES[1]}.")

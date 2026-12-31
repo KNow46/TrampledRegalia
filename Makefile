@@ -6,7 +6,7 @@ DB_TABLES := recruitment_orders army_path_steps armies buildings territories pla
 help:
 	@echo "Available targets:"
 	@echo "  clean-db    Remove application data from the SQLite database, keeping schema intact"
-	@echo "  seed-world  Create a 100x100 development world with two players"
+	@echo "  seed-world  Create a 30x30 development world with two players"
 	@echo ""
 	@echo "Options:"
 	@echo "  DB_FILE     SQLite database file path (default: $(DB_FILE))"

@@ -25,7 +25,11 @@
     "loggedIn": "Jesteś zalogowany.",
     "account": "Konto",
     "verified": "Potwierdzone",
-    "notVerified": "Niepotwierdzone"
+    "notVerified": "Niepotwierdzone",
+    "chooseWorld": "Wybierz świat",
+    "loadingWorlds": "Wczytywanie światów…",
+    "noWorlds": "Nie grasz jeszcze w żadnym świecie.",
+    "world": "Świat {id}"
   },
   "login": {
     "title": "Zaloguj się",
@@ -111,6 +115,11 @@
     "passwordReset": "Hasło zostało zmienione.",
     "usernameTaken": "Ta nazwa użytkownika jest zajęta.",
     "userTaken": "Ten e-mail lub nazwa użytkownika są zajęte.",
-    "googleUsername": "Nie udało się utworzyć nazwy użytkownika."
+    "googleUsername": "Nie udało się utworzyć nazwy użytkownika.",
+    "worldNotFound": "Nie znaleziono świata"
+  },
+  "map": {
+    "loading": "Wczytywanie mapy…",
+    "back": "Wróć"
   }
 }
