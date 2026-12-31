@@ -5,7 +5,15 @@ from app.api.deps import get_current_verified_user
 from app.db.session import get_session
 from app.models import Player, Territory, User
 from app.repositories.worlds import get_internal_buildings, get_players_in_active_worlds, get_territories
-from app.schemas.world import BuildingRead, CastleRead, TerritoryRead, WorldMapRead, WorldRead
+from app.schemas.world import (
+    BuildingRead,
+    CastleRead,
+    ResourceRead,
+    ResourcesRead,
+    TerritoryRead,
+    WorldMapRead,
+    WorldRead,
+)
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
 
@@ -39,6 +47,19 @@ async def read_world_map(
     return WorldMapRead(
         player_id=player.id,
         territories=[TerritoryRead.model_validate(territory) for territory in territories],
+    )
+
+
+@router.get("/{world_id}/resources", response_model=ResourcesRead)
+async def read_resources(
+    world_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ResourcesRead:
+    player = await _require_player(session, current_user, world_id)
+    # Nothing produces resources yet, so every rate is 0.
+    return ResourcesRead(
+        **{name: ResourceRead(amount=int(getattr(player, name)), per_hour=0) for name in ResourcesRead.model_fields}
     )
 
 

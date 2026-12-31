@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import ResourceBar from '@/components/ResourceBar.vue'
 import WorldCanvas from '@/components/WorldCanvas.vue'
 import { fetchWorldMap, type Territory, type WorldMap } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
@@ -64,6 +65,8 @@ onMounted(async () => {
         {{ $t('map.enterCastle') }}
       </RouterLink>
     </div>
+
+    <ResourceBar :world-id="worldId" />
 
     <RouterLink class="button ghost map-back" to="/dashboard">
       {{ $t('map.back') }}

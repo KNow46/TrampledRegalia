@@ -32,3 +32,16 @@ class BuildingRead(BaseModel):
 
 class CastleRead(BaseModel):
     buildings: list[BuildingRead]
+
+
+class ResourceRead(BaseModel):
+    amount: int
+    per_hour: int
+
+
+class ResourcesRead(BaseModel):
+    wood: ResourceRead
+    stone: ResourceRead
+    food: ResourceRead
+    iron: ResourceRead
+    gold: ResourceRead

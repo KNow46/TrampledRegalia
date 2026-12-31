@@ -124,6 +124,13 @@
     "back": "Wróć",
     "enterCastle": "Wejdź do zamku"
   },
+  "resources": {
+    "wood": "Drewno",
+    "stone": "Kamień",
+    "food": "Jedzenie",
+    "iron": "Żelazo",
+    "gold": "Złoto"
+  },
   "castle": {
     "level": "Poz. {level}",
     "title": "Zamek",

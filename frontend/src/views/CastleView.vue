@@ -3,6 +3,8 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { BACKGROUND, buildingSprite } from '@/castle/config'
+import ResourceBar from '@/components/ResourceBar.vue'
+import WavingSprite from '@/components/WavingSprite.vue'
 import { type Castle, fetchCastle } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
@@ -48,20 +50,23 @@ onMounted(async () => {
         :src="imageUrl(BACKGROUND.image)"
         :alt="$t('castle.title')"
       />
-      <img
-        v-for="sprite in sprites"
-        :key="sprite.type"
-        class="building"
-        draggable="false"
-        :src="imageUrl(sprite.image)"
-        :alt="sprite.type"
-        :style="{
-          left: `${sprite.x}%`,
-          top: `${sprite.y}%`,
-          width: `${sprite.width}%`,
-          zIndex: sprite.layer,
-        }"
-      />
+      <template v-for="sprite in sprites" :key="sprite.image">
+        <component
+          :is="sprite.flags ? WavingSprite : 'img'"
+          class="building"
+          draggable="false"
+          :src="imageUrl(sprite.image)"
+          :flags="sprite.flags"
+          :alt="sprite.flags ? undefined : sprite.type"
+          :aria-label="sprite.flags ? sprite.type : undefined"
+          :style="{
+            left: `${sprite.x}%`,
+            top: `${sprite.y}%`,
+            width: `${sprite.width}%`,
+            zIndex: sprite.layer,
+          }"
+        />
+      </template>
       <span
         v-for="sprite in sprites"
         :key="`${sprite.type}-level`"
@@ -73,6 +78,8 @@ onMounted(async () => {
     </div>
     <p v-else-if="errorMessage" class="alert error">{{ errorMessage }}</p>
     <p v-else class="message">{{ $t('castle.loading') }}</p>
+
+    <ResourceBar :world-id="worldId" />
 
     <RouterLink
       class="button ghost castle-back"

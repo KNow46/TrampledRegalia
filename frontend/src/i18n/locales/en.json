@@ -124,6 +124,13 @@
     "back": "Back",
     "enterCastle": "Enter castle"
   },
+  "resources": {
+    "wood": "Wood",
+    "stone": "Stone",
+    "food": "Food",
+    "iron": "Iron",
+    "gold": "Gold"
+  },
   "castle": {
     "level": "Lv. {level}",
     "title": "Castle",

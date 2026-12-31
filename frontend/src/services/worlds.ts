@@ -22,6 +22,16 @@ export interface Castle {
   buildings: { building_type: string; level: number }[]
 }
 
+export const RESOURCES = ['wood', 'stone', 'food', 'iron', 'gold'] as const
+
+export type Resources = Record<
+  (typeof RESOURCES)[number],
+  { amount: number; per_hour: number }
+>
+
+export const fetchResources = (worldId: number, token: string | null) =>
+  apiFetch<Resources>(`/worlds/${worldId}/resources`, { token })
+
 export const fetchCastle = (
   worldId: number,
   territoryId: number,
