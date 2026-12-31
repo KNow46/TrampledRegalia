@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -27,6 +28,15 @@ engine = create_async_engine(
     echo=settings.sql_echo,
     connect_args=_connect_args(database_url),
 )
+
+
+if database_url.startswith("sqlite"):
+    # SQLite ignores foreign keys (and ON DELETE rules) unless each connection turns them on.
+    @event.listens_for(engine.sync_engine, "connect")
+    def _enable_foreign_keys(dbapi_connection, connection_record) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:

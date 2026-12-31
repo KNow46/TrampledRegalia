@@ -6,7 +6,18 @@ import sys
 from pathlib import Path
 
 TABLE_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-DEFAULT_TABLES = ("password_reset_tokens", "email_verification_tokens", "users")
+DEFAULT_TABLES = (
+    "recruitment_orders",
+    "army_path_steps",
+    "armies",
+    "buildings",
+    "territories",
+    "players",
+    "worlds",
+    "password_reset_tokens",
+    "email_verification_tokens",
+    "users",
+)
 
 
 def quote_identifier(value: str) -> str:

@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from sqlalchemy import false
 from sqlmodel import Field, SQLModel
 
 from app.core.language import DEFAULT_LANGUAGE
@@ -16,6 +17,7 @@ class User(SQLModel, table=True):
     google_sub: str | None = Field(default=None, index=True, unique=True, max_length=255)
     is_active: bool = Field(default=True)
     is_verified: bool = Field(default=False)
+    is_admin: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
     language: str = Field(default=DEFAULT_LANGUAGE, max_length=8)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)

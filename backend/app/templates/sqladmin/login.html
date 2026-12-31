@@ -1,0 +1,31 @@
+{% extends "sqladmin_original/login.html" %}
+
+{% block body %}
+{{ super() }}
+{% if google_client_id %}
+<div id="google-signin" class="d-flex justify-content-center mt-3"></div>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+  window.addEventListener("load", () => {
+    if (!window.google) return;
+    const form = document.querySelector("form");
+    const container = document.getElementById("google-signin");
+    form.querySelector(".card-body").appendChild(container);
+
+    google.accounts.id.initialize({
+      client_id: {{ google_client_id | tojson }},
+      // Send the Google token to the same /admin/login endpoint as the password form.
+      callback: ({ credential }) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = "credential";
+        input.value = credential;
+        form.appendChild(input);
+        form.submit();
+      },
+    });
+    google.accounts.id.renderButton(container, { theme: "outline", size: "large", width: 300 });
+  });
+</script>
+{% endif %}
+{% endblock %}
