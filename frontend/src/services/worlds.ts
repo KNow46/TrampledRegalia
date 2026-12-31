@@ -6,6 +6,7 @@ export interface WorldSummary {
 }
 
 export interface Territory {
+  id: number
   q: number
   r: number
   owner_id: number | null

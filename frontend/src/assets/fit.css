@@ -1,0 +1,200 @@
+/*
+ * Every page fits the screen without scrolling the document. Spacing shrinks on
+ * short screens and short landscape screens use two columns. If something still
+ * does not fit (a long error, an open keyboard), only the area under the top bar
+ * scrolls, so nothing becomes unreachable.
+ */
+body {
+  min-height: 0;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  /* A 920px column. Padding rather than width, so that shadows are not cut off. */
+  padding: clamp(0.5rem, 2dvh, 1.25rem) max(1rem, (100% - 920px) / 2);
+}
+
+.app-shell .topbar {
+  flex: none;
+  margin-bottom: clamp(0.5rem, 4dvh, 3.5rem);
+}
+
+.app-shell .page,
+.app-shell .auth-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  padding-bottom: 6px; /* room for the raised buttons' shadow */
+}
+
+/* Phones: the top bar stays on one line, with a smaller logo. */
+@media (max-width: 620px), (max-height: 560px) {
+  .app-shell .topbar {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+  }
+
+  .app-shell .brand img {
+    height: 2.1rem;
+  }
+
+  .app-shell .nav a,
+  .app-shell .nav button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .app-shell .topbar .language-picker {
+    position: relative;
+    top: 0;
+    right: 0;
+  }
+}
+
+/* Short screens: tighter panels and forms. */
+@media (max-height: 800px) {
+  .app-shell .panel,
+  .app-shell .card {
+    padding: 0.8rem 1.1rem;
+  }
+
+  .app-shell h1 {
+    font-size: 1.5rem;
+  }
+
+  .app-shell .form {
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .app-shell .form label {
+    gap: 0;
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .app-shell .form input {
+    min-height: 2.2rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 16px; /* smaller text makes iOS zoom in on focus */
+  }
+
+  .app-shell .button {
+    min-height: 2.4rem;
+    padding-block: 0.3rem;
+  }
+
+  .app-shell .oauth-section {
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+  }
+
+  .app-shell .links-row,
+  .app-shell .auth-links {
+    margin-top: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.3;
+  }
+
+  .app-shell .hero-panel,
+  .app-shell .dashboard-panel {
+    gap: 0.6rem;
+  }
+
+  .app-shell .world-list {
+    margin-top: 0.3rem;
+  }
+
+  .app-shell .world-card {
+    padding: 0.35rem 0.8rem;
+  }
+
+  .app-shell .world-card img {
+    width: 4rem;
+    height: 3rem;
+  }
+
+  .app-shell .account-list {
+    padding-top: 0.5rem;
+  }
+
+  /* The top bar already has a log out button. */
+  .app-shell .dashboard-panel > .button {
+    display: none;
+  }
+}
+
+/* Short landscape screens, such as a phone held sideways. */
+@media (max-height: 560px) and (min-width: 600px) {
+  .app-shell .form-panel,
+  .app-shell .auth-card,
+  .app-shell .dashboard-panel {
+    width: 100%;
+    max-width: 48rem;
+  }
+
+  .app-shell .form,
+  .app-shell .dashboard-panel {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.9rem;
+  }
+
+  .app-shell .form > :not(label) {
+    grid-column: 1 / -1;
+  }
+
+  /* A lone field takes the whole row. */
+  .app-shell .form > label:only-of-type {
+    grid-column: 1 / -1;
+  }
+
+  /* With Google sign-in: the form on the left, Google on the right. */
+  .app-shell .form-panel:has(.oauth-section) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    column-gap: 1rem;
+    align-items: center;
+  }
+
+  .app-shell .form-panel:has(.oauth-section) > * {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .form-panel:has(.oauth-section) > .form:not(.subform) {
+    grid-column: 1;
+  }
+
+  .app-shell .form-panel > .oauth-section:not(:only-child) {
+    grid-column: 2;
+  }
+
+  .app-shell .dashboard-panel > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The smallest phones. */
+@media (max-height: 600px) and (max-width: 599px) {
+  .app-shell .dashboard-panel > :first-child p {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) and (max-width: 599px) {
+  .app-shell .oauth-divider {
+    display: none;
+  }
+
+  .app-shell h1 {
+    font-size: 1.25rem;
+  }
+}

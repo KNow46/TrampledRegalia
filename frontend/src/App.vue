@@ -25,7 +25,9 @@ async function logout() {
 <template>
   <div class="app-shell">
     <header v-if="!route.meta.fullscreen" class="topbar">
-      <RouterLink class="brand" to="/">Trampled Regalia</RouterLink>
+      <RouterLink class="brand" to="/">
+        <img src="/images/ui/logo.webp" alt="Trampled Regalia" />
+      </RouterLink>
 
       <div class="topbar-end">
         <nav class="nav" :aria-label="$t('nav.label')">

@@ -1,4 +1,8 @@
+import '@fontsource/alegreya-sans/400.css'
+import '@fontsource/alegreya-sans/700.css'
+import '@fontsource/cinzel/700.css'
 import './assets/main.css'
+import './assets/fit.css'
 import './services/install'
 
 import { createPinia } from 'pinia'

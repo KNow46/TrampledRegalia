@@ -120,6 +120,13 @@
   },
   "map": {
     "loading": "Loading map…",
-    "back": "Back"
+    "back": "Back",
+    "enterCastle": "Enter castle"
+  },
+  "castle": {
+    "title": "Castle",
+    "loading": "Loading castle…",
+    "notFound": "Castle not found.",
+    "back": "Back to map"
   }
 }

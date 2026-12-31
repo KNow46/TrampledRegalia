@@ -50,11 +50,14 @@ async function logout() {
         <ul v-else class="world-list">
           <li v-for="world in worlds" :key="world.id">
             <RouterLink
-              class="button"
+              class="world-card"
               :to="{ name: 'world-map', params: { worldId: world.id } }"
             >
-              {{ $t('dashboard.world', { id: world.id }) }} ·
-              {{ world.nickname }}
+              <img src="/images/ui/map_icon.png" alt="" />
+              <span>
+                <strong>{{ $t('dashboard.world', { id: world.id }) }}</strong>
+                {{ world.nickname }}
+              </span>
             </RouterLink>
           </li>
         </ul>
@@ -71,7 +74,7 @@ async function logout() {
         </div>
       </dl>
 
-      <button class="button" type="button" @click="logout">
+      <button class="button ghost" type="button" @click="logout">
         {{ $t('nav.logout') }}
       </button>
     </section>
@@ -81,14 +84,41 @@ async function logout() {
 <style scoped>
 .world-list {
   display: grid;
-  gap: 8px;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
   padding: 0;
   list-style: none;
 }
 
-.world-list a {
-  display: block;
-  text-align: center;
-  text-decoration: none;
+.world-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border: 2px solid var(--color-gold-dark);
+  border-radius: 10px;
+  background: rgb(0 0 0 / 30%);
+  padding: 0.75rem 1rem;
+}
+
+.world-card:hover,
+.world-card:focus-visible {
+  border-color: var(--color-gold);
+  background: rgb(217 171 82 / 16%);
+}
+
+.world-card img {
+  width: 5rem;
+  height: 4rem;
+  object-fit: contain;
+}
+
+.world-card span {
+  display: grid;
+}
+
+.world-card strong {
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
 }
 </style>

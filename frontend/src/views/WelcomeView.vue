@@ -5,7 +5,13 @@ import { RouterLink } from 'vue-router'
 <template>
   <main class="page page-center">
     <section class="panel hero-panel">
-      <h1>Trampled Regalia</h1>
+      <h1>
+        <img
+          class="hero-logo"
+          src="/images/ui/logo.webp"
+          alt="Trampled Regalia"
+        />
+      </h1>
       <p>{{ $t('welcome.intro') }}</p>
 
       <div class="button-row">

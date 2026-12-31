@@ -34,6 +34,12 @@ const router = createRouter({
       meta: { requiresAuth: true, fullscreen: true },
     },
     {
+      path: '/worlds/:worldId(\\d+)/castles/:territoryId(\\d+)',
+      name: 'castle',
+      component: () => import('../views/CastleView.vue'),
+      meta: { requiresAuth: true, fullscreen: true },
+    },
+    {
       path: '/login',
       name: 'login',
       component: () => import('../views/LoginView.vue'),

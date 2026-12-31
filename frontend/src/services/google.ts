@@ -110,10 +110,10 @@ export async function renderGoogleButton(
   container.replaceChildren()
   window.google.accounts.id.renderButton(container, {
     locale,
-    theme: 'outline',
+    theme: 'filled_black',
     size: 'large',
     text,
-    shape: 'pill',
+    shape: 'rectangular',
     width: Math.min(container.clientWidth || 320, 400),
   })
 }

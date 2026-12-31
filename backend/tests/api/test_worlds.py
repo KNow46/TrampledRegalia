@@ -26,7 +26,8 @@ async def test_player_sees_own_world_and_others_do_not(client: AsyncClient, sess
     player = Player(user_id=member.id, world_id=world.id, nickname="member")
     session.add(player)
     await session.commit()
-    session.add(Territory(world_id=world.id, q=1, r=2, owner_id=player.id, has_castle=True))
+    territory = Territory(world_id=world.id, q=1, r=2, owner_id=player.id, has_castle=True)
+    session.add(territory)
     await session.commit()
 
     worlds = await client.get("/worlds", headers=_auth(member))
@@ -35,7 +36,7 @@ async def test_player_sees_own_world_and_others_do_not(client: AsyncClient, sess
     assert worlds.json() == [{"id": world.id, "nickname": "member"}]
     assert world_map.json() == {
         "player_id": player.id,
-        "territories": [{"q": 1, "r": 2, "owner_id": player.id, "has_castle": True}],
+        "territories": [{"id": territory.id, "q": 1, "r": 2, "owner_id": player.id, "has_castle": True}],
     }
     assert (await client.get("/worlds", headers=_auth(stranger))).json() == []
     assert (await client.get(f"/worlds/{world.id}/map", headers=_auth(stranger))).status_code == 404

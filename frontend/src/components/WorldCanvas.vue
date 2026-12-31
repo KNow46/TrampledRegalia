@@ -5,6 +5,7 @@ import {
   forEachVisibleHex,
   HEX_HEIGHT,
   HEX_WIDTH,
+  hexAt,
   hexCenter,
   traceHex,
 } from '@/map/hex'
@@ -17,7 +18,15 @@ import type { Territory, WorldMap } from '@/services/worlds'
 
 const props = defineProps<{ map: WorldMap }>()
 
+// Position of the selected tile's centre on the canvas, for placing a menu.
+const emit = defineEmits<{
+  select: [selection: { tile: Territory; x: number; y: number } | null]
+}>()
+
 const canvas = ref<HTMLCanvasElement | null>(null)
+
+// Pointer movement, in pixels, below which pressing and releasing is a click.
+const CLICK_TOLERANCE = 5
 
 const key = (q: number, r: number) => `${q},${r}`
 const territories = new Map<string, Territory>(
@@ -52,7 +61,14 @@ const camera = home
 
 const images: { empty?: ImageBitmap; castle?: ImageBitmap } = {}
 let frame = 0
-let drag: { pointerId: number; x: number; y: number } | null = null
+let drag: {
+  pointerId: number
+  startX: number
+  startY: number
+  x: number
+  y: number
+  moved: boolean
+} | null = null
 let resizeObserver: ResizeObserver | null = null
 let isUnmounted = false
 
@@ -141,6 +157,8 @@ function resize() {
   element.width = element.clientWidth * window.devicePixelRatio
   element.height = element.clientHeight * window.devicePixelRatio
   requestDraw()
+  // The tiles move on screen, so a menu placed on one would be left behind.
+  emit('select', null)
 }
 
 /** Keeps the middle of the screen on the map, so it cannot be dragged out of sight. */
@@ -152,17 +170,48 @@ function clampCamera() {
 function startDrag(event: PointerEvent) {
   if (event.button !== 0) return
   canvas.value?.setPointerCapture(event.pointerId)
-  drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY }
+  const { pointerId, clientX: x, clientY: y } = event
+  drag = { pointerId, startX: x, startY: y, x, y, moved: false }
+  emit('select', null)
 }
 
 function moveDrag(event: PointerEvent) {
   if (drag?.pointerId !== event.pointerId) return
+  drag.moved ||=
+    Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >
+    CLICK_TOLERANCE
+  if (!drag.moved) return
+
   camera.x -= event.clientX - drag.x
   camera.y -= event.clientY - drag.y
   drag.x = event.clientX
   drag.y = event.clientY
   clampCamera()
   requestDraw()
+}
+
+function release(event: PointerEvent) {
+  if (drag?.pointerId !== event.pointerId) return
+  if (!drag.moved) selectAt(event)
+  drag = null
+}
+
+function selectAt(event: PointerEvent) {
+  const element = canvas.value
+  if (!element) return
+  const box = element.getBoundingClientRect()
+  // World position of the canvas's top left corner.
+  const left = camera.x - element.clientWidth / 2
+  const top = camera.y - element.clientHeight / 2
+
+  const { q, r } = hexAt(
+    left + event.clientX - box.left,
+    top + event.clientY - box.top,
+  )
+  const tile = territories.get(key(q, r))
+  if (!tile) return
+  const center = hexCenter(q, r)
+  emit('select', { tile, x: center.x - left, y: center.y - top })
 }
 
 function endDrag() {
@@ -196,7 +245,7 @@ onBeforeUnmount(() => {
     class="world-canvas"
     @pointerdown="startDrag"
     @pointermove="moveDrag"
-    @pointerup="endDrag"
+    @pointerup="release"
     @pointercancel="endDrag"
     @lostpointercapture="endDrag"
   ></canvas>

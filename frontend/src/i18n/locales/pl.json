@@ -120,6 +120,13 @@
   },
   "map": {
     "loading": "Wczytywanie mapy…",
-    "back": "Wróć"
+    "back": "Wróć",
+    "enterCastle": "Wejdź do zamku"
+  },
+  "castle": {
+    "title": "Zamek",
+    "loading": "Wczytywanie zamku…",
+    "notFound": "Nie znaleziono zamku.",
+    "back": "Wróć do mapy"
   }
 }

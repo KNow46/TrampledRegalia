@@ -43,3 +43,22 @@ export function traceHex(path: CanvasRenderingContext2D, q: number, r: number) {
   path.lineTo(x - HEX_WIDTH / 2, y - HEX_HEIGHT / 4)
   path.closePath()
 }
+
+/** The hex containing a point given in world pixels. */
+export function hexAt(x: number, y: number) {
+  // Fractional axial coordinates, rounded in cube space (q + r + s = 0).
+  const r = y / ROW_HEIGHT
+  const q = x / HEX_WIDTH - r / 2
+  const s = -q - r
+
+  let roundedQ = Math.round(q)
+  let roundedR = Math.round(r)
+  const roundedS = Math.round(s)
+  const dq = Math.abs(roundedQ - q)
+  const dr = Math.abs(roundedR - r)
+  const ds = Math.abs(roundedS - s)
+  if (dq > dr && dq > ds) roundedQ = -roundedR - roundedS
+  else if (dr > ds) roundedR = -roundedQ - roundedS
+
+  return { q: roundedQ, r: roundedR }
+}
