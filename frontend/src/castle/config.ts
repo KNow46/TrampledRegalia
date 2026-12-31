@@ -1,0 +1,63 @@
+// Everything needed to fit the castle graphics is in this file.
+// Image paths are relative to public/images/.
+
+export const BACKGROUND = {
+  image: 'castles/empty_field.jpeg',
+  /** Width divided by height of the image; 1 for a square. */
+  aspectRatio: 1,
+  /** Point kept in the middle of the screen: 0 is the top of the image, 1 the bottom. */
+  focusY: 0.58,
+}
+
+/** Where an image lies on the background, in percent of the background. */
+export interface Placement {
+  /** Centre of the image, from the left edge. */
+  x: number
+  /** Centre of the image, from the top edge. */
+  y: number
+  /** Width of the image; its height follows from its proportions. */
+  width: number
+}
+
+interface BuildingGraphics {
+  /** In ascending order. Each is used from level `from` until the next one. */
+  tiers: ({ from: number; image: string } & Placement)[]
+  /** A higher layer is drawn over a lower one. */
+  layer: number
+}
+
+export const BUILDINGS: Record<string, BuildingGraphics> = {
+  walls: {
+    tiers: [
+      // levels 1-5
+      {
+        from: 1,
+        image: 'buildings/walls/1.png',
+        x: 48.6,
+        y: 57.4,
+        width: 57.5,
+      },
+      // levels 6-10
+      { from: 6, image: 'buildings/walls/2.png', x: 48.4, y: 58.3, width: 62 },
+      // levels 11-15
+      { from: 11, image: 'buildings/walls/3.png', x: 49.2, y: 58.4, width: 59 },
+    ],
+    layer: 10,
+  },
+}
+
+export interface Sprite extends Placement {
+  type: string
+  image: string
+  layer: number
+}
+
+/** What to draw for a building, or null if it is not built or has no graphics yet. */
+export function buildingSprite(type: string, level: number): Sprite | null {
+  const graphics = BUILDINGS[type]
+  const tier = graphics?.tiers.filter(({ from }) => level >= from).pop()
+  if (!graphics || !tier) return null
+
+  const { image, x, y, width } = tier
+  return { type, image, x, y, width, layer: graphics.layer }
+}

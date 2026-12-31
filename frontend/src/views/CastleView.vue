@@ -2,30 +2,28 @@
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
-import { fetchWorldMap, type WorldMap } from '@/services/worlds'
+import { BACKGROUND, buildingSprite } from '@/castle/config'
+import { type Castle, fetchCastle } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
 const route = useRoute()
 const worldId = Number(route.params.worldId)
-const castleImage = `${import.meta.env.BASE_URL}images/castles/stone_castle_detailed.png`
+const territoryId = Number(route.params.territoryId)
+const imageUrl = (path: string) => `${import.meta.env.BASE_URL}images/${path}`
 
-const map = shallowRef<WorldMap | null>(null)
+const castle = shallowRef<Castle | null>(null)
 const errorMessage = ref('')
 
-// Only the player's own castle can be viewed.
-const castle = computed(() =>
-  map.value?.territories.find(
-    (tile) =>
-      tile.id === Number(route.params.territoryId) &&
-      tile.has_castle &&
-      tile.owner_id === map.value?.player_id,
-  ),
+const sprites = computed(() =>
+  (castle.value?.buildings ?? [])
+    .map(({ building_type, level }) => buildingSprite(building_type, level))
+    .filter((sprite) => sprite !== null),
 )
 
 onMounted(async () => {
   try {
-    map.value = await fetchWorldMap(worldId, authStore.token)
+    castle.value = await fetchCastle(worldId, territoryId, authStore.token)
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : String(error)
   }
@@ -34,13 +32,36 @@ onMounted(async () => {
 
 <template>
   <main class="castle-view">
-    <!-- The stage has the image's shape and covers the screen. Place buildings
-         inside it in percentages, and they will stay aligned on every screen. -->
-    <div v-if="castle" class="stage">
-      <img :src="castleImage" :alt="$t('castle.title')" />
+    <!-- The stage has the background's shape and covers the screen. Buildings are
+         placed on it in percent, so they stay aligned on every screen. -->
+    <div
+      v-if="castle"
+      class="stage"
+      :style="{
+        '--ratio': BACKGROUND.aspectRatio,
+        '--focus-y': BACKGROUND.focusY,
+      }"
+    >
+      <img
+        class="background"
+        :src="imageUrl(BACKGROUND.image)"
+        :alt="$t('castle.title')"
+      />
+      <img
+        v-for="sprite in sprites"
+        :key="sprite.type"
+        class="building"
+        :src="imageUrl(sprite.image)"
+        :alt="sprite.type"
+        :style="{
+          left: `${sprite.x}%`,
+          top: `${sprite.y}%`,
+          width: `${sprite.width}%`,
+          zIndex: sprite.layer,
+        }"
+      />
     </div>
     <p v-else-if="errorMessage" class="alert error">{{ errorMessage }}</p>
-    <p v-else-if="map" class="message">{{ $t('castle.notFound') }}</p>
     <p v-else class="message">{{ $t('castle.loading') }}</p>
 
     <RouterLink
@@ -64,24 +85,33 @@ onMounted(async () => {
 }
 
 .stage {
-  /* The image is square: its side is the longer side of the screen. */
-  --size: max(100cqw, 100cqh);
-  /* Where the middle of the castle is, measured from the top of the image. */
-  --focus-y: 0.54;
+  /* Cover the screen while keeping the background's proportions. */
+  --width: max(100cqw, 100cqh * var(--ratio));
+  --height: calc(var(--width) / var(--ratio));
 
   position: absolute;
-  width: var(--size);
-  height: var(--size);
+  width: var(--width);
+  height: var(--height);
   /* Landscape crops the top and bottom, portrait crops the sides. */
-  left: calc(50cqw - var(--size) / 2);
-  /* Centre the castle, but never leave a gap above or below the image. */
-  top: clamp(100cqh - var(--size), 50cqh - var(--size) * var(--focus-y), 0px);
+  left: calc(50cqw - var(--width) / 2);
+  /* Centre the focus point, but never leave a gap above or below the image. */
+  top: clamp(
+    100cqh - var(--height),
+    50cqh - var(--height) * var(--focus-y),
+    0px
+  );
 }
 
-.stage img {
+.background {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.building {
+  position: absolute;
+  translate: -50% -50%;
+  pointer-events: none;
 }
 
 .message {
@@ -89,6 +119,7 @@ onMounted(async () => {
 }
 
 .castle-back {
+  z-index: 20;
   position: absolute;
   top: 12px;
   left: 12px;

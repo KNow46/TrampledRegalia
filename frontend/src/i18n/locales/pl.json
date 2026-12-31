@@ -116,7 +116,8 @@
     "usernameTaken": "Ta nazwa użytkownika jest zajęta.",
     "userTaken": "Ten e-mail lub nazwa użytkownika są zajęte.",
     "googleUsername": "Nie udało się utworzyć nazwy użytkownika.",
-    "worldNotFound": "Nie znaleziono świata"
+    "worldNotFound": "Nie znaleziono świata",
+    "castleNotFound": "Nie znaleziono zamku"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -126,7 +127,6 @@
   "castle": {
     "title": "Zamek",
     "loading": "Wczytywanie zamku…",
-    "notFound": "Nie znaleziono zamku.",
     "back": "Wróć do mapy"
   }
 }

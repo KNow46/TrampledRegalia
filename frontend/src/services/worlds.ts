@@ -18,6 +18,16 @@ export interface WorldMap {
   territories: Territory[]
 }
 
+export interface Castle {
+  buildings: { building_type: string; level: number }[]
+}
+
+export const fetchCastle = (
+  worldId: number,
+  territoryId: number,
+  token: string | null,
+) => apiFetch<Castle>(`/worlds/${worldId}/castles/${territoryId}`, { token })
+
 export const fetchWorlds = (token: string | null) =>
   apiFetch<WorldSummary[]>('/worlds', { token })
 

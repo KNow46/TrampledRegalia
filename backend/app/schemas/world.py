@@ -21,3 +21,14 @@ class TerritoryRead(BaseModel):
 class WorldMapRead(BaseModel):
     player_id: int
     territories: list[TerritoryRead]
+
+
+class BuildingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    building_type: str
+    level: int
+
+
+class CastleRead(BaseModel):
+    buildings: list[BuildingRead]

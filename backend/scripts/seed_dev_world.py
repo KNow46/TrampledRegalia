@@ -14,13 +14,15 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.config import settings
 from app.core.security import get_password_hash, utcnow
 from app.db.session import engine
-from app.models import Player, Territory, User, World
+from app.models import Building, Player, Territory, User, World
 from app.repositories.users import get_user_by_email, get_user_by_username
 from app.schemas.auth import normalize_email
 
 WORLD_SIZE = 30
 SECOND_EMAIL = "player2@example.com"
 CASTLES = ((7, 7), (22, 22))  # (column, row)
+WALLS_LEVEL = 7
+WALLS_HP = 100  # placeholder until there is a game config
 FIELDS_NEXT_TO_CASTLE = ((-1, 0), (1, 0))  # axial (q, r) offsets: west and east
 
 
@@ -73,10 +75,19 @@ async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
             owners[q, r] = player.id
             for dq, dr in FIELDS_NEXT_TO_CASTLE:
                 owners[q + dq, r + dr] = player.id
-        session.add_all(
+        territories = [
             Territory(world_id=world.id, q=q, r=r, owner_id=owners.get((q, r)), has_castle=(q, r) in castles)
             for row in range(WORLD_SIZE)
             for q, r in (_to_axial(column, row) for column in range(WORLD_SIZE))
+        ]
+        session.add_all(territories)
+        await session.flush()
+        session.add_all(
+            Building(
+                territory_id=territory.id, building_type="walls", is_external=False, level=WALLS_LEVEL, hp=WALLS_HP
+            )
+            for territory in territories
+            if territory.has_castle
         )
         await session.commit()
         print(f"Created world {world.id}: {WORLD_SIZE}x{WORLD_SIZE}, castles at {CASTLES[0]} and {CASTLES[1]}.")

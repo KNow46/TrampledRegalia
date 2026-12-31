@@ -116,7 +116,8 @@
     "usernameTaken": "User with this username already exists",
     "userTaken": "User with this email or username already exists",
     "googleUsername": "Could not generate a unique username",
-    "worldNotFound": "World not found"
+    "worldNotFound": "World not found",
+    "castleNotFound": "Castle not found"
   },
   "map": {
     "loading": "Loading map…",
@@ -126,7 +127,6 @@
   "castle": {
     "title": "Castle",
     "loading": "Loading castle…",
-    "notFound": "Castle not found.",
     "back": "Back to map"
   }
 }
