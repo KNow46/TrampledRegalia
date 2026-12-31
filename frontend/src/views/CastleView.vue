@@ -3,8 +3,8 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import { BACKGROUND, buildingSprite } from '@/castle/config'
+import AnimatedSprite from '@/components/AnimatedSprite.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
-import WavingSprite from '@/components/WavingSprite.vue'
 import { type Castle, fetchCastle } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
@@ -52,13 +52,19 @@ onMounted(async () => {
       />
       <template v-for="sprite in sprites" :key="sprite.image">
         <component
-          :is="sprite.flags ? WavingSprite : 'img'"
+          :is="
+            sprite.flags || sprite.smoke || sprite.fires
+              ? AnimatedSprite
+              : 'img'
+          "
           class="building"
           draggable="false"
           :src="imageUrl(sprite.image)"
           :flags="sprite.flags"
-          :alt="sprite.flags ? undefined : sprite.type"
-          :aria-label="sprite.flags ? sprite.type : undefined"
+          :smoke="sprite.smoke"
+          :fires="sprite.fires"
+          :alt="sprite.type"
+          :aria-label="sprite.type"
           :style="{
             left: `${sprite.x}%`,
             top: `${sprite.y}%`,

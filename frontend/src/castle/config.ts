@@ -19,17 +19,37 @@ export interface Placement {
   width: number
 }
 
-/** Cloth of a flag: left (at the pole), top, width, height, in image pixels. */
-export type Flag = [number, number, number, number]
+/** Left, top, width, height, in image pixels. */
+export type Rect = [number, number, number, number]
+
+export interface Smoke {
+  /** The smoke painted in the image, which is erased. */
+  painted: Rect
+  /** Mouth of each chimney and the size of its smoke, 1 being the normal one. */
+  chimneys: [x: number, y: number, size: number][]
+}
+
+/** Middle of the bottom of a flame and its height, in image pixels. */
+export type Fire = [x: number, y: number, size: number]
+
+/** Moving parts of a building image. */
+interface Effects {
+  /** Cloth of each flag; the left edge is at the pole. */
+  flags?: Rect[]
+  smoke?: Smoke
+  fires?: Fire[]
+}
 
 interface BuildingGraphics {
   /** In ascending order. Each is used from level `from` until the next one. */
-  tiers: ({ from: number; image: string; flags?: Flag[] } & Placement)[]
+  tiers: ({ from: number; image: string } & Effects & Placement)[]
   /** A higher layer is drawn over a lower one. */
   layer: number
   /** Where the level badge is centred, in percent of the background. */
   label: { x: number; y: number }
 }
+
+const FORGE_SMOKE: Rect = [570, 70, 280, 220]
 
 export const BUILDINGS: Record<string, BuildingGraphics> = {
   walls: {
@@ -68,6 +88,14 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       {
         from: 11,
         image: 'buildings/walls/3.png',
+        fires: [
+          [280, 379, 18],
+          [329, 358, 18],
+          [705, 762, 18],
+          [714, 753, 18],
+          [785, 723, 18],
+          [806, 718, 18],
+        ],
         flags: [
           [514, 179, 36, 17],
           [123, 350, 38, 19],
@@ -88,6 +116,8 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       {
         from: 1,
         image: 'buildings/forge/1.png',
+        fires: [[588, 578, 40]],
+        smoke: { painted: FORGE_SMOKE, chimneys: [[620, 292, 1.6]] },
         x: 34.8,
         y: 57,
         width: 16.5,
@@ -95,6 +125,8 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       {
         from: 6,
         image: 'buildings/forge/2.png',
+        fires: [[588, 578, 40]],
+        smoke: { painted: FORGE_SMOKE, chimneys: [[620, 292, 1.6]] },
         x: 34.8,
         y: 57,
         width: 16.5,
@@ -102,6 +134,14 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       {
         from: 11,
         image: 'buildings/forge/3.png',
+        fires: [[588, 578, 40]],
+        smoke: {
+          painted: FORGE_SMOKE,
+          chimneys: [
+            [620, 292, 1.6],
+            [705, 298, 1.1],
+          ],
+        },
         x: 34.8,
         y: 57,
         width: 16.5,
@@ -157,12 +197,11 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
   },
 }
 
-export interface Sprite extends Placement {
+export interface Sprite extends Placement, Effects {
   type: string
   image: string
   layer: number
   level: number
-  flags?: Flag[]
   label: { x: number; y: number }
 }
 
@@ -172,7 +211,7 @@ export function buildingSprite(type: string, level: number): Sprite | null {
   const tier = graphics?.tiers.filter(({ from }) => level >= from).pop()
   if (!graphics || !tier) return null
 
-  const { image, flags, x, y, width } = tier
+  const { image, flags, smoke, fires, x, y, width } = tier
   const { layer, label } = graphics
-  return { type, image, flags, x, y, width, layer, level, label }
+  return { type, image, flags, smoke, fires, x, y, width, layer, level, label }
 }
