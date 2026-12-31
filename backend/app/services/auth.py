@@ -1,4 +1,5 @@
 from datetime import timedelta
+import logging
 import re
 from typing import Any
 
@@ -40,6 +41,11 @@ from app.schemas.auth import (
 from app.services import email as email_service
 
 GOOGLE_ISSUERS = {"accounts.google.com", "https://accounts.google.com"}
+# Without tolerance a fresh token is rejected as "used too early" when the server clock lags even slightly.
+GOOGLE_CLOCK_SKEW_SECONDS = 10
+
+# A child of uvicorn's logger, so that messages show up in the server output.
+logger = logging.getLogger("uvicorn.error.auth")
 
 
 def _verification_link(token: str) -> str:
@@ -203,8 +209,10 @@ def verify_google_id_token(credential: str) -> dict[str, Any]:
             credential,
             google_requests.Request(),
             settings.google_client_id,
+            clock_skew_in_seconds=GOOGLE_CLOCK_SKEW_SECONDS,
         )
     except ValueError as exc:
+        logger.warning("Rejected Google credential: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Google credential",
