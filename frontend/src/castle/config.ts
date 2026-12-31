@@ -45,7 +45,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
       { from: 11, image: 'buildings/walls/3.png', x: 49.2, y: 58.4, width: 59 },
     ],
     layer: 10,
-    label: { x: 49.5, y: 77 },
+    label: { x: 62, y: 72.8 },
   },
   forge: {
     tiers: [

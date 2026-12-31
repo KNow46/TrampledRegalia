@@ -26,6 +26,12 @@
   --shadow-card: 0 24px 60px rgb(0 0 0 / 55%);
 
   color-scheme: dark;
+
+  /* The two numbers are the hotspot: the pixel of the image that clicks. */
+  --cursor-default: url('/images/ui/cursor.png') 0 0, auto;
+  --cursor-pointer: url('/images/ui/cursor_pointer.png') 1 1, pointer;
+  --cursor-grab: url('/images/ui/cursor_grab.png') 15 15, grab;
+  --cursor-grabbing: url('/images/ui/cursor_grabbing.png') 15 15, grabbing;
 }
 
 *,
@@ -39,15 +45,21 @@ body {
   min-height: 100vh;
   color: var(--color-text);
   background: var(--color-night);
-  cursor:
-    url('/images/ui/cursor_small.png') 0 0,
-    auto;
+  cursor: var(--cursor-default);
   line-height: 1.55;
   font-family: var(--font-body);
   font-size: 17px;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+a[href],
+button:not(:disabled),
+select,
+summary,
+[role='button'] {
+  cursor: var(--cursor-pointer);
 }
 
 /* The castle behind every ordinary page, dimmed so that panels stand out. */

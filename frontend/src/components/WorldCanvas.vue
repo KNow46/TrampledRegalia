@@ -256,11 +256,11 @@ onBeforeUnmount(() => {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
+  cursor: var(--cursor-grab);
   touch-action: none;
 }
 
 .world-canvas:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing);
 }
 </style>

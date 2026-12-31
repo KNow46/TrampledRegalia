@@ -44,6 +44,7 @@ onMounted(async () => {
     >
       <img
         class="background"
+        draggable="false"
         :src="imageUrl(BACKGROUND.image)"
         :alt="$t('castle.title')"
       />
@@ -51,6 +52,7 @@ onMounted(async () => {
         v-for="sprite in sprites"
         :key="sprite.type"
         class="building"
+        draggable="false"
         :src="imageUrl(sprite.image)"
         :alt="sprite.type"
         :style="{
@@ -90,6 +92,8 @@ onMounted(async () => {
   container-type: size;
   overflow: hidden;
   background: var(--color-night);
+  /* Dragging must not highlight the picture or the level badges. */
+  user-select: none;
 }
 
 .stage {
