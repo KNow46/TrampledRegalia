@@ -62,8 +62,12 @@ export const RESOURCES = ['wood', 'stone', 'food', 'iron', 'gold'] as const
 
 export type Resources = Record<
   (typeof RESOURCES)[number],
+  /** per_hour of food is negative when the army eats more than is produced. */
   { amount: number; per_hour: number }
->
+> & {
+  /** Percent of fighting power lost by every unit. */
+  hunger: number
+}
 
 export const fetchResources = (worldId: number, token: string | null) =>
   apiFetch<Resources>(`/worlds/${worldId}/resources`, { token })

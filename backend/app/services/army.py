@@ -1,4 +1,4 @@
-"""Recruitment. Like production, it is caught up with when somebody looks."""
+"""Recruitment. The training itself is caught up with in services/production.py."""
 
 from datetime import timedelta
 from math import ceil
@@ -10,11 +10,11 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.security import utcnow
 from app.game.units import MAX_QUEUE_LENGTH, RECRUITING_BUILDING, UNITS, damage_from, training_seconds
-from app.models import Army, Building, Player, RecruitmentOrder
+from app.models import Building, Player, RecruitmentOrder
 from app.repositories.army import get_garrison, get_orders
 from app.repositories.worlds import get_buildings
 from app.schemas.army import ArmyRead, OrderRead, UnitRead
-from app.services.production import settle_production
+from app.services.production import settle_player
 
 
 def _conflict(detail: str) -> HTTPException:
@@ -34,62 +34,8 @@ def _level(barracks: Building | None) -> int:
     return barracks.level + finished
 
 
-async def _settle_recruitment(session: AsyncSession, player_id: int, territory_id: int) -> None:
-    """Move the units trained by now from the queue to the castle. Commits."""
-    barracks = await _get_barracks(session, territory_id)
-    if barracks is None:
-        return
-    barracks_id = barracks.id
-    orders = await get_orders(session, barracks_id)
-    now = utcnow()
-    trained: dict[str, int] = {}
-    starts_at = None  # of the order after a finished one
-    for order in orders:
-        next_unit_at = order.next_unit_at if starts_at is None else starts_at
-        if next_unit_at is None or next_unit_at > now:
-            if starts_at is not None:
-                order.next_unit_at = next_unit_at
-                session.add(order)
-            break
-        step = timedelta(seconds=order.seconds_per_unit)
-        done = min(order.remaining, 1 + (now - next_unit_at) // step)
-        # Only if nobody else has counted these units in the meantime.
-        unchanged = (col(RecruitmentOrder.id) == order.id, col(RecruitmentOrder.remaining) == order.remaining)
-        if done == order.remaining:
-            result = await session.exec(delete(RecruitmentOrder).where(*unchanged))
-            starts_at = next_unit_at + step * (done - 1)  # when its last unit was ready
-        else:
-            result = await session.exec(
-                update(RecruitmentOrder)
-                .where(*unchanged)
-                .values(remaining=order.remaining - done, next_unit_at=next_unit_at + step * done)
-                .execution_options(synchronize_session=False)
-            )
-        if result.rowcount == 0:
-            await session.rollback()
-            return
-        trained[order.unit_type] = trained.get(order.unit_type, 0) + done
-        if done < order.remaining:
-            break
-        # The next order starts when this one ended.
-        following = orders[orders.index(order) + 1 :]
-        if following:
-            starts_at += timedelta(seconds=following[0].seconds_per_unit)
-
-    if not trained:
-        return
-    garrison = await get_garrison(session, player_id, territory_id)
-    if garrison is None:
-        garrison = Army(owner_id=player_id, territory_id=territory_id, units=trained)
-    else:
-        for unit_type, amount in trained.items():
-            garrison.units[unit_type] = garrison.units.get(unit_type, 0) + amount
-    session.add(garrison)
-    await session.commit()
-
-
 async def read_army_state(session: AsyncSession, player_id: int, territory_id: int) -> ArmyRead:
-    await _settle_recruitment(session, player_id, territory_id)
+    await settle_player(session, player_id)
     barracks = await _get_barracks(session, territory_id)
     orders = await get_orders(session, barracks.id) if barracks else []
     level = _level(barracks)
@@ -103,9 +49,7 @@ async def read_army_state(session: AsyncSession, player_id: int, territory_id: i
                 unit_type=order.unit_type,
                 remaining=order.remaining,
                 seconds_per_unit=order.seconds_per_unit,
-                next_unit_in=(
-                    max(0, ceil((order.next_unit_at - now).total_seconds())) if order.next_unit_at else None
-                ),
+                next_unit_in=(max(0, ceil((order.next_unit_at - now).total_seconds())) if order.next_unit_at else None),
             )
             for order in orders
         ],
@@ -114,6 +58,7 @@ async def read_army_state(session: AsyncSession, player_id: int, territory_id: i
                 unit_type=unit_type,
                 cost=rules.cost,
                 seconds=training_seconds(unit_type, level),
+                upkeep=rules.upkeep,
                 hp=rules.hp,
                 damage=rules.damage,
                 range=rules.range,
@@ -133,8 +78,7 @@ async def recruit(session: AsyncSession, player_id: int, territory_id: int, unit
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found")
 
     # Bring the resources and the queue up to date first.
-    await settle_production(session, player_id)
-    await _settle_recruitment(session, player_id, territory_id)
+    await settle_player(session, player_id)
     barracks = await _get_barracks(session, territory_id)
     level = _level(barracks)
     if level < 1:
@@ -176,8 +120,7 @@ async def recruit(session: AsyncSession, player_id: int, territory_id: int, unit
 
 async def cancel_order(session: AsyncSession, player_id: int, territory_id: int, order_id: int) -> None:
     """Take an order off the queue and give back the price of the units not trained yet."""
-    await settle_production(session, player_id)
-    await _settle_recruitment(session, player_id, territory_id)
+    await settle_player(session, player_id)
     barracks = await _get_barracks(session, territory_id)
     barracks_id = barracks.id if barracks else None
     orders = await get_orders(session, barracks_id) if barracks else []

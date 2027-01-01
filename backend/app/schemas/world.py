@@ -81,3 +81,4 @@ class ResourcesRead(BaseModel):
     food: ResourceRead
     iron: ResourceRead
     gold: ResourceRead
+    hunger: int  # percent of fighting power lost by every unit

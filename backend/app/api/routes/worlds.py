@@ -24,7 +24,7 @@ from app.schemas.world import (
 from app.services import events
 from app.services.army import cancel_order, read_army_state, recruit
 from app.services.buildings import read_castle_state, read_field_state, start_upgrade
-from app.services.production import read_production_rates, settle_production
+from app.services.production import read_production_rates, settle_player
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
 
@@ -104,14 +104,15 @@ async def read_resources(
 ) -> ResourcesRead:
     player = await _require_player(session, current_user, world_id)
     player_id = player.id
-    await settle_production(session, player_id)
+    await settle_player(session, player_id)
     await session.refresh(player)
     rates = await read_production_rates(session, player_id)
     return ResourcesRead(
+        hunger=round(player.hunger),
         **{
             name: ResourceRead(amount=int(getattr(player, name)), per_hour=rates[name])
-            for name in ResourcesRead.model_fields
-        }
+            for name in ("wood", "stone", "food", "iron", "gold")
+        },
     )
 
 

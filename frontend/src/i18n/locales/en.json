@@ -203,6 +203,11 @@
     "amount": "Amount",
     "submit": "Recruit",
     "queue": "Queue",
-    "cancel": "Cancel order"
+    "cancel": "Cancel order",
+    "upkeep": "Food upkeep"
+  },
+  "hunger": {
+    "title": "Hunger",
+    "effect": "Fighting power of all units"
   }
 }

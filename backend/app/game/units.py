@@ -11,6 +11,10 @@ MAX_ORDER_AMOUNT = 100
 MAX_QUEUE_LENGTH = 5
 # Each level of the barracks above the first trains this much faster, in percent.
 TRAINING_SPEED_PER_LEVEL = 10
+# Hunger is the percent of fighting power every unit loses. It grows while there is no food to eat.
+MAX_HUNGER = 70
+HUNGER_PER_HOUR = 10
+HUNGER_RECOVERY_PER_HOUR = 30
 
 
 class Range(StrEnum):
@@ -23,6 +27,7 @@ class Range(StrEnum):
 class UnitRules:
     cost: dict[str, int]  # resource name -> amount for one unit
     seconds: int  # training time of one unit
+    upkeep: int  # food eaten per hour by one unit
     hp: int
     damage: int
     range: Range
@@ -33,32 +38,74 @@ class UnitRules:
 
 UNITS: dict[str, UnitRules] = {
     "swordsman": UnitRules(
-        cost={"food": 60, "iron": 40}, seconds=20, hp=120, damage=16, range=Range.MELEE, defense_bonus=20,
+        cost={"iron": 40},
+        upkeep=4,
+        seconds=20,
+        hp=120,
+        damage=16,
+        range=Range.MELEE,
+        defense_bonus=20,
         damage_against={"spearman": 25, "ram": 25},
     ),
     "spearman": UnitRules(
-        cost={"food": 40, "wood": 30}, seconds=15, hp=90, damage=12, range=Range.MELEE, defense_bonus=30,
+        cost={"wood": 30},
+        upkeep=3,
+        seconds=15,
+        hp=90,
+        damage=12,
+        range=Range.MELEE,
+        defense_bonus=30,
         damage_against={"knight": 75, "swordsman": -25},
     ),
     "archer": UnitRules(
-        cost={"food": 40, "wood": 50}, seconds=18, hp=60, damage=14, range=Range.MEDIUM, defense_bonus=5,
+        cost={"wood": 50},
+        upkeep=3,
+        seconds=18,
+        hp=60,
+        damage=14,
+        range=Range.MEDIUM,
+        defense_bonus=5,
         damage_against={"spearman": 30, "knight": -25, "ram": -75, "catapult": -50},
     ),
     "knight": UnitRules(
-        cost={"food": 100, "iron": 70}, seconds=40, hp=160, damage=24, range=Range.MELEE, defense_bonus=10,
+        cost={"iron": 70},
+        upkeep=8,
+        seconds=40,
+        hp=160,
+        damage=24,
+        range=Range.MELEE,
+        defense_bonus=10,
         damage_against={"archer": 50, "ballista": 40, "catapult": 50, "spearman": -40},
     ),
     "ballista": UnitRules(
-        cost={"wood": 120, "iron": 60}, seconds=45, hp=80, damage=30, range=Range.LONG, defense_bonus=0,
+        cost={"wood": 120, "iron": 60},
+        upkeep=6,
+        seconds=45,
+        hp=80,
+        damage=30,
+        range=Range.LONG,
+        defense_bonus=0,
         damage_against={"knight": 40, "ram": 25},
     ),
     "catapult": UnitRules(
-        cost={"wood": 200, "stone": 100, "iron": 50}, seconds=60, hp=100, damage=45, range=Range.LONG,
-        defense_bonus=0, damage_against={"ram": 50, "ballista": 25, "archer": -30, "knight": -50},
+        cost={"wood": 200, "stone": 100, "iron": 50},
+        upkeep=8,
+        seconds=60,
+        hp=100,
+        damage=45,
+        range=Range.LONG,
+        defense_bonus=0,
+        damage_against={"ram": 50, "ballista": 25, "archer": -30, "knight": -50},
     ),
     # Made for walls and gates: it stands right at them, and is poor against people.
     "ram": UnitRules(
-        cost={"wood": 180, "iron": 40}, seconds=50, hp=250, damage=35, range=Range.MELEE, defense_bonus=40,
+        cost={"wood": 180, "iron": 40},
+        upkeep=6,
+        seconds=50,
+        hp=250,
+        damage=35,
+        range=Range.MELEE,
+        defense_bonus=40,
         damage_against={"swordsman": -50, "spearman": -50, "archer": -60, "knight": -50},
     ),
 }

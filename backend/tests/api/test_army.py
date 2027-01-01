@@ -38,7 +38,7 @@ async def test_units_are_paid_for_and_trained_one_after_another(client: AsyncCli
     await recruit("spearman", 2)
     ordered = (await recruit("archer", 1)).json()
     await session.refresh(player)
-    assert (player.food, player.wood) == (80, 0)
+    assert (player.food, player.wood) == (200, 0)  # units cost no food
     assert ordered["units"] == {}
     assert [order["next_unit_in"] for order in ordered["queue"]] == [15, None]
 
@@ -92,5 +92,5 @@ async def test_barracks_level_speeds_up_and_cancelling_gives_the_money_back(
 
     assert [(order["unit_type"], order["next_unit_in"]) for order in state["queue"]] == [("archer", 12)]
     await session.refresh(player)
-    assert (player.food, player.wood) == (380, 350)  # only the archers are still paid for
+    assert (player.food, player.wood) == (500, 350)  # only the archers are still paid for
     assert (await client.delete(f"{url}/queue/{queue[0]['id']}", headers=headers)).status_code == 404

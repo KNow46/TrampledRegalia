@@ -48,8 +48,22 @@ watch(() => props.version, load)
       />
       <span class="values">
         <strong>{{ format(resources[name].amount) }}</strong>
-        <small>+{{ format(resources[name].per_hour) }}/h</small>
+        <small :class="{ losing: resources[name].per_hour < 0 }">
+          {{ resources[name].per_hour < 0 ? '' : '+'
+          }}{{ format(resources[name].per_hour) }}/h
+        </small>
       </span>
+    </li>
+    <li
+      v-if="
+        resources.hunger ||
+        (resources.food.amount === 0 && resources.food.per_hour < 0)
+      "
+      class="hunger"
+      role="status"
+    >
+      <strong>{{ $t('hunger.title') }} −{{ resources.hunger }}%</strong>
+      <small>{{ $t('hunger.effect') }}</small>
     </li>
   </ul>
 </template>
@@ -94,6 +108,28 @@ small {
   font-size: 0.75rem;
 }
 
+small.losing {
+  color: #ff8a70;
+}
+
+.hunger {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  flex-direction: column;
+  gap: 0;
+  padding: 3px 12px;
+  border: 1px solid #ff8a70;
+  border-radius: 8px;
+  background: rgb(60 16 10 / 92%);
+  color: #ffb4a2;
+}
+
+.hunger small {
+  color: inherit;
+}
+
 /* On narrow screens the top is taken by the back button. */
 @media (max-width: 960px) {
   .resource-bar {
@@ -103,6 +139,11 @@ small {
     gap: 6px;
     width: min(100% - 16px, 520px);
     padding: 6px 8px;
+  }
+
+  .hunger {
+    top: auto;
+    bottom: calc(100% + 4px);
   }
 
   li {

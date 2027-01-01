@@ -9,6 +9,7 @@ class UnitRead(BaseModel):
     unit_type: str
     cost: dict[str, int]
     seconds: int
+    upkeep: int  # food per hour
     hp: int
     damage: int
     range: str

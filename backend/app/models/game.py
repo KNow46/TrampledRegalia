@@ -49,6 +49,8 @@ class Player(SQLModel, table=True):
     iron: float = Field(default=500)
     gold: float = Field(default=0)
     resources_updated_at: datetime = Field(default_factory=utcnow)
+    # Percent of fighting power the units lose, see app/game/units.py.
+    hunger: float = Field(default=0, sa_column_kwargs={"server_default": "0"})
 
 
 class Territory(SQLModel, table=True):

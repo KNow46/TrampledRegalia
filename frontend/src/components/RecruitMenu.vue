@@ -125,6 +125,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         </div>
       </dl>
 
+      <p class="upkeep">
+        {{ $t('recruit.upkeep') }}:
+        <img :src="resourceIcon('food')" :alt="$t('resources.food')" />
+        {{ unit.upkeep }}/h
+      </p>
+      <p v-if="resources?.hunger" class="missing">
+        {{ $t('hunger.title') }}: {{ $t('hunger.effect') }} −{{
+          resources.hunger
+        }}%
+      </p>
+
       <div class="chips">
         <UnitModifiers
           :label="$t('recruit.against')"
@@ -314,6 +325,18 @@ dt,
 dd {
   margin: 0;
   font-weight: 700;
+}
+
+.upkeep {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.upkeep img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 
 .chips {

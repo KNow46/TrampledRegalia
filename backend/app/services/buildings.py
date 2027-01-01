@@ -21,13 +21,13 @@ from app.game.units import RECRUITING_BUILDING, training_speed
 from app.models import Building, Player, Territory
 from app.repositories.worlds import get_buildings
 from app.schemas.world import BuildingRead, BuildingsRead, ProductionRead, TrainingSpeedRead, UpgradeRead
-from app.services.production import settle_production
+from app.services.production import settle_player
 
 
 async def _finish_due_upgrades(session: AsyncSession, territory_id: int) -> None:
     """Castle upgrades are finished when somebody looks. One statement, so none is counted twice.
 
-    Field buildings are finished by settle_production.
+    Field buildings are finished by settle_player.
     """
     await session.exec(
         update(Building)
@@ -92,7 +92,7 @@ async def read_field_state(session: AsyncSession, player_id: int, territory: Ter
     """The building in the field, or everything that could be built there."""
     # Read before the commit below, which expires the object.
     territory_id, terrain = territory.id, territory.terrain
-    await settle_production(session, player_id)
+    await settle_player(session, player_id)
     built = {building.building_type: building for building in await get_buildings(session, territory_id, True)}
     return _describe(list(built) or field_building_types(terrain), built)
 
@@ -109,7 +109,7 @@ async def start_upgrade(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Building not found")
 
     # Also brings the resources up to date before paying with them.
-    await settle_production(session, player_id)
+    await settle_player(session, player_id)
     await _finish_due_upgrades(session, territory_id)
     buildings = await get_buildings(session, territory_id, is_external)
     if is_external:

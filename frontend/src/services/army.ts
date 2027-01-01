@@ -5,6 +5,8 @@ export interface UnitType {
   unit_type: string
   cost: Partial<Record<(typeof RESOURCES)[number], number>>
   seconds: number
+  /** Food eaten per hour by one unit. */
+  upkeep: number
   hp: number
   damage: number
   range: 'melee' | 'medium' | 'long'

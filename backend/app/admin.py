@@ -117,6 +117,7 @@ class PlayerAdmin(GameModelView, model=Player):
         Player.iron,
         Player.gold,
         Player.resources_updated_at,
+        Player.hunger,
     ]
 
 

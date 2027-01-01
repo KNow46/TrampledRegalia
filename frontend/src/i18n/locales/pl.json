@@ -203,6 +203,11 @@
     "amount": "Liczba",
     "submit": "Rekrutuj",
     "queue": "Kolejka",
-    "cancel": "Anuluj zlecenie"
+    "cancel": "Anuluj zlecenie",
+    "upkeep": "Zużycie jedzenia"
+  },
+  "hunger": {
+    "title": "Głód",
+    "effect": "Skuteczność wszystkich jednostek w walce"
   }
 }
