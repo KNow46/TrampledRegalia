@@ -26,3 +26,12 @@ class ConstructionStarted(WorldEvent, ConstructionRead):
 
     type: Literal["construction_started"] = "construction_started"
     territory_id: int
+
+
+class ArmiesChanged(WorldEvent):
+    """Armies have appeared, moved, split or merged; the client reads them again.
+
+    Says nothing more, as not everybody may know everything about every army.
+    """
+
+    type: Literal["armies_changed"] = "armies_changed"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  computed,
   onBeforeUnmount,
   onMounted,
   ref,
@@ -8,9 +9,19 @@ import {
 } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
+import ArmyPanel from '@/components/ArmyPanel.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
 import TerritoryPanel from '@/components/TerritoryPanel.vue'
 import WorldCanvas from '@/components/WorldCanvas.vue'
+import { spotKey } from '@/map/armies'
+import {
+  fetchArmies,
+  type MapArmy,
+  mergeArmies,
+  moveArmy,
+  splitArmy,
+  stopArmy,
+} from '@/services/march'
 import { watchWorld } from '@/services/worldEvents'
 import {
   type CastleBuilding,
@@ -31,7 +42,107 @@ const worldId = Number(route.params.worldId)
 
 const menu = ref<{ tile: Territory; x: number; y: number } | null>(null)
 
-function onSelect(selection: { tile: Territory; x: number; y: number } | null) {
+const armies = shallowRef<MapArmy[]>([])
+const selectedArmyId = ref<number | null>(null)
+const selectedArmy = computed(() =>
+  armies.value.find(({ id }) => id === selectedArmyId.value),
+)
+const armiesHere = computed(() => {
+  const selected = selectedArmy.value
+  if (!selected) return []
+  return armies.value.filter((army) => spotKey(army) === spotKey(selected))
+})
+const ordering = ref(false)
+const armyPending = ref(false)
+const armyError = ref('')
+
+function selectArmy(id: number | null) {
+  selectedArmyId.value = id
+  ordering.value = false
+  armyError.value = ''
+}
+
+// Answers can come back out of order: one to an older request than the one already
+// shown is dropped. Not every older one, as the live event of a command makes the
+// map ask again before the command itself is answered.
+let armiesRequested = 0
+let armiesShown = 0
+
+async function loadArmies(request: () => Promise<MapArmy[]>) {
+  const number = ++armiesRequested
+  const loaded = await request()
+  if (number < armiesShown) return
+  armiesShown = number
+  armies.value = loaded
+}
+
+async function refreshArmies() {
+  try {
+    await loadArmies(() => fetchArmies(worldId, authStore.token))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+async function command(request: () => Promise<MapArmy[]>) {
+  armyPending.value = true
+  armyError.value = ''
+  try {
+    await loadArmies(request)
+    return true
+  } catch (error) {
+    armyError.value = error instanceof Error ? error.message : String(error)
+    // It may have failed because the armies are not where they seemed to be.
+    await refreshArmies()
+    return false
+  } finally {
+    armyPending.value = false
+  }
+}
+
+function sendSelected(tile: Territory) {
+  const army = selectedArmy.value
+  if (!army?.own || armyPending.value) return
+  ordering.value = false
+  menu.value = null
+  void command(() => moveArmy(worldId, army.id, tile.id, authStore.token))
+}
+
+function stopSelected() {
+  const id = selectedArmyId.value!
+  void command(() => stopArmy(worldId, id, authStore.token))
+}
+
+function mergeSelected() {
+  const id = selectedArmyId.value!
+  void command(() => mergeArmies(worldId, id, authStore.token))
+}
+
+async function splitSelected(units: Record<string, number>) {
+  const id = selectedArmyId.value!
+  const known = new Set(armies.value.map((army) => army.id))
+  if (await command(() => splitArmy(worldId, id, units, authStore.token))) {
+    // The detached part, ready to be sent somewhere.
+    const detached = armies.value.find(
+      (army) => army.own && !known.has(army.id),
+    )
+    if (detached) selectArmy(detached.id)
+  }
+}
+
+function onSelect(
+  selection: {
+    tile: Territory
+    x: number
+    y: number
+    armyId: number | null
+  } | null,
+) {
+  // Also sent when the map starts to be dragged, which keeps the army selected.
+  if (selection) {
+    if (ordering.value) return sendSelected(selection.tile)
+    selectArmy(selection.armyId)
+  }
   const isOwn = selection?.tile.owner_id === map.value?.player_id
   menu.value = selection && isOwn ? selection : null
 }
@@ -80,7 +191,10 @@ function onBuildingChanged({ building_type, level, upgrade }: CastleBuilding) {
 }
 
 function closeOnEscape(event: KeyboardEvent) {
-  if (event.key === 'Escape') menu.value = null
+  if (event.key !== 'Escape') return
+  if (ordering.value) ordering.value = false
+  else if (menu.value) menu.value = null
+  else selectArmy(null)
 }
 
 onMounted(() => window.addEventListener('keydown', closeOnEscape))
@@ -117,8 +231,12 @@ onMounted(async () => {
   }
   if (isUnmounted) return
   stopWatching = watchWorld(worldId, authStore.token, {
-    onConnect: refreshMap,
+    onConnect: () => {
+      void refreshMap()
+      void refreshArmies()
+    },
     on: {
+      armies_changed: () => void refreshArmies(),
       territory_changed: ({ territory_id, building_type }) =>
         updateTile(territory_id, { building_type, construction: null }),
       construction_started: (event) =>
@@ -135,7 +253,16 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="map-view">
-    <WorldCanvas v-if="map" ref="canvas" :map="map" @select="onSelect" />
+    <WorldCanvas
+      v-if="map"
+      ref="canvas"
+      :class="{ ordering }"
+      :map="map"
+      :armies="armies"
+      :selected-army-id="selectedArmyId"
+      @select="onSelect"
+      @target="sendSelected"
+    />
     <p v-else-if="errorMessage" class="alert error map-message">
       {{ errorMessage }}
     </p>
@@ -170,7 +297,22 @@ onBeforeUnmount(() => {
     <ResourceBar
       :world-id="worldId"
       :version="resourcesVersion"
-      @loaded="resources = $event"
+      @loaded="((resources = $event), refreshArmies())"
+    />
+
+    <ArmyPanel
+      v-if="selectedArmy"
+      :army="selectedArmy"
+      :here="armiesHere"
+      :ordering="ordering"
+      :pending="armyPending"
+      :error-message="armyError"
+      @select="selectArmy"
+      @order="ordering = !ordering"
+      @stop="stopSelected"
+      @split="splitSelected"
+      @merge="mergeSelected"
+      @close="selectArmy(null)"
     />
 
     <TerritoryPanel
@@ -198,6 +340,11 @@ onBeforeUnmount(() => {
   inset: 0;
   overflow: hidden;
   background: var(--color-night);
+}
+
+.ordering,
+.ordering:active {
+  cursor: var(--cursor-pointer);
 }
 
 .map-message {

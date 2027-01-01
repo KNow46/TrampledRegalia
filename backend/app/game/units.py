@@ -28,6 +28,7 @@ class UnitRules:
     cost: dict[str, int]  # resource name -> amount for one unit
     seconds: int  # training time of one unit
     upkeep: int  # food eaten per hour by one unit
+    march_seconds: int  # time to cross one hex
     hp: int
     damage: int
     range: Range
@@ -40,6 +41,7 @@ UNITS: dict[str, UnitRules] = {
     "swordsman": UnitRules(
         cost={"iron": 40},
         upkeep=4,
+        march_seconds=15,
         seconds=20,
         hp=120,
         damage=16,
@@ -50,6 +52,7 @@ UNITS: dict[str, UnitRules] = {
     "spearman": UnitRules(
         cost={"wood": 30},
         upkeep=3,
+        march_seconds=15,
         seconds=15,
         hp=90,
         damage=12,
@@ -60,6 +63,7 @@ UNITS: dict[str, UnitRules] = {
     "archer": UnitRules(
         cost={"wood": 50},
         upkeep=3,
+        march_seconds=15,
         seconds=18,
         hp=60,
         damage=14,
@@ -70,6 +74,7 @@ UNITS: dict[str, UnitRules] = {
     "knight": UnitRules(
         cost={"iron": 70},
         upkeep=8,
+        march_seconds=10,
         seconds=40,
         hp=160,
         damage=24,
@@ -80,6 +85,7 @@ UNITS: dict[str, UnitRules] = {
     "ballista": UnitRules(
         cost={"wood": 120, "iron": 60},
         upkeep=6,
+        march_seconds=25,
         seconds=45,
         hp=80,
         damage=30,
@@ -90,6 +96,7 @@ UNITS: dict[str, UnitRules] = {
     "catapult": UnitRules(
         cost={"wood": 200, "stone": 100, "iron": 50},
         upkeep=8,
+        march_seconds=30,
         seconds=60,
         hp=100,
         damage=45,
@@ -101,6 +108,7 @@ UNITS: dict[str, UnitRules] = {
     "ram": UnitRules(
         cost={"wood": 180, "iron": 40},
         upkeep=6,
+        march_seconds=30,
         seconds=50,
         hp=250,
         damage=35,
@@ -127,3 +135,9 @@ def training_speed(barracks_level: int) -> int:
 
 def training_seconds(unit_type: str, barracks_level: int) -> int:
     return max(1, round(UNITS[unit_type].seconds * 100 / (100 + training_speed(barracks_level))))
+
+
+def march_seconds(units: dict[str, int]) -> int:
+    """Per hex. An army is as fast as its slowest unit."""
+    # Unknown types (see services/production.py) do not slow anybody down.
+    return max((UNITS[unit_type].march_seconds for unit_type in units if unit_type in UNITS), default=1)

@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from pydantic import BaseModel, Field
 
 from app.game.units import MAX_ORDER_AMOUNT
@@ -10,6 +12,7 @@ class UnitRead(BaseModel):
     cost: dict[str, int]
     seconds: int
     upkeep: int  # food per hour
+    march_seconds: int  # time to cross one hex
     hp: int
     damage: int
     range: str
@@ -37,3 +40,37 @@ class ArmyRead(BaseModel):
 class RecruitRequest(BaseModel):
     unit_type: str
     amount: int = Field(ge=1, le=MAX_ORDER_AMOUNT)
+
+
+class MapArmyRead(BaseModel):
+    """An army on the map.
+
+    Standing: next_territory_id is None. Marching: arrives_in is set.
+    Stopped between two hexes: next_territory_id is set and arrives_in is None.
+    """
+
+    id: int
+    own: bool
+    owner: str  # nickname
+    size: int  # number of units
+    units: dict[str, int]  # empty for other players' armies: what they are made of is not known
+    territory_id: int
+    next_territory_id: int | None
+    progress: float  # from territory_id to next_territory_id, 0 to 1
+    arrives_in: float | None  # seconds to next_territory_id
+    path: list[int]  # territory ids after next_territory_id; only of own armies
+    seconds_per_hex: int
+
+
+class ArmiesRead(BaseModel):
+    """All armies in a world, as far as the player may know them."""
+
+    armies: list[MapArmyRead]
+
+
+class MoveRequest(BaseModel):
+    territory_id: int
+
+
+class SplitRequest(BaseModel):
+    units: dict[str, Annotated[int, Field(ge=1)]] = Field(min_length=1)

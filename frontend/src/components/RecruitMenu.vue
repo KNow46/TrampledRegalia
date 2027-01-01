@@ -99,42 +99,44 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       </ul>
 
       <h3>{{ $t(`units.${unit.unit_type}`) }}</h3>
-      <img
-        class="picture"
-        :src="unitImage(unit.unit_type)"
-        alt=""
-        draggable="false"
-      />
 
-      <dl>
-        <div>
-          <dt>{{ $t('recruit.hp') }}</dt>
-          <dd>{{ unit.hp }}</dd>
-        </div>
-        <div>
-          <dt>{{ $t('recruit.damage') }}</dt>
-          <dd>{{ unit.damage }}</dd>
-        </div>
-        <div>
-          <dt>{{ $t('recruit.range') }}</dt>
-          <dd>{{ $t(`ranges.${unit.range}`) }}</dd>
-        </div>
-        <div>
-          <dt>{{ $t('recruit.defense') }}</dt>
-          <dd>+{{ unit.defense_bonus }}%</dd>
-        </div>
-      </dl>
-
-      <p class="upkeep">
-        {{ $t('recruit.upkeep') }}:
-        <img :src="resourceIcon('food')" :alt="$t('resources.food')" />
-        {{ unit.upkeep }}/h
-      </p>
-      <p v-if="resources?.hunger" class="missing">
-        {{ $t('hunger.title') }}: {{ $t('hunger.effect') }} −{{
-          resources.hunger
-        }}%
-      </p>
+      <div class="overview">
+        <dl>
+          <div>
+            <dt>{{ $t('recruit.hp') }}</dt>
+            <dd>{{ unit.hp }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t('recruit.damage') }}</dt>
+            <dd>{{ unit.damage }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t('recruit.range') }}</dt>
+            <dd>{{ $t(`ranges.${unit.range}`) }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t('recruit.defense') }}</dt>
+            <dd>+{{ unit.defense_bonus }}%</dd>
+          </div>
+          <div>
+            <dt>{{ $t('recruit.speed') }}</dt>
+            <dd>{{ $t('army.speed', { seconds: unit.march_seconds }) }}</dd>
+          </div>
+          <div>
+            <dt>{{ $t('recruit.upkeep') }}</dt>
+            <dd class="upkeep">
+              <img :src="resourceIcon('food')" :alt="$t('resources.food')" />
+              {{ unit.upkeep }}/h
+            </dd>
+          </div>
+        </dl>
+        <img
+          class="picture"
+          :src="unitImage(unit.unit_type)"
+          alt=""
+          draggable="false"
+        />
+      </div>
 
       <div class="chips">
         <UnitModifiers
@@ -147,24 +149,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
           more-is-bad
         />
       </div>
-
       <template v-if="canRecruit">
-        <ul class="costs">
-          <li
-            v-for="cost in costs"
-            :key="cost.name"
-            :class="{ missing: cost.missing }"
-          >
-            <img
-              :src="resourceIcon(cost.name)"
-              :alt="$t(`resources.${cost.name}`)"
-            />
-            {{ cost.total }}
-          </li>
-        </ul>
-        <p class="muted">
-          {{ $t('recruit.time') }}: {{ formatDuration(unit.seconds * count) }}
-        </p>
+        <div class="price">
+          <ul class="costs">
+            <li
+              v-for="cost in costs"
+              :key="cost.name"
+              :class="{ missing: cost.missing }"
+            >
+              <img
+                :src="resourceIcon(cost.name)"
+                :alt="$t(`resources.${cost.name}`)"
+              />
+              {{ cost.total }}
+            </li>
+          </ul>
+          <p class="muted">
+            {{ $t('recruit.time') }}:
+            {{ formatDuration(unit.seconds * count) }}
+          </p>
+        </div>
         <form @submit.prevent="emit('recruit', unit.unit_type, count)">
           <input
             v-model="amount"
@@ -231,7 +235,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  width: min(100%, 420px);
+  width: min(100%, 480px);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
   padding: 16px 16px 20px;
@@ -296,18 +300,25 @@ ol {
   object-fit: contain;
 }
 
+.overview {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+}
+
 .picture {
-  flex-shrink: 0;
-  width: 170px;
-  height: 150px;
+  flex: 1;
+  min-width: 0;
+  height: 180px;
   object-fit: contain;
 }
 
 dl {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px 20px;
-  width: 100%;
+  flex: 1;
+  gap: 4px;
   margin: 0;
 }
 
@@ -344,6 +355,23 @@ dd {
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
+}
+
+.price {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 18px;
+}
+
+/* Tiles next to each other, so that a full queue stays short. */
+.queue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 0.9rem;
 }
 
 .costs {

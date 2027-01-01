@@ -17,7 +17,12 @@ export interface ConstructionStarted {
   remaining_seconds: number
 }
 
-export type WorldEvent = TerritoryChanged | ConstructionStarted
+/** Only sent to the owner of the armies. */
+export interface ArmiesChanged {
+  type: 'armies_changed'
+}
+
+export type WorldEvent = TerritoryChanged | ConstructionStarted | ArmiesChanged
 
 /** A function for each type of event a view cares about. */
 export type WorldEventHandlers = {

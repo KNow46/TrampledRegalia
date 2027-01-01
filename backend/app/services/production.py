@@ -19,7 +19,7 @@ from app.game.units import HUNGER_PER_HOUR, HUNGER_RECOVERY_PER_HOUR, MAX_HUNGER
 from app.models import Army, Building, Player, RecruitmentOrder, Territory
 from app.repositories.army import get_armies, get_garrison, get_player_orders
 from app.repositories.worlds import get_player_field_buildings, get_players_with_due_field_buildings
-from app.schemas.events import TerritoryChanged
+from app.schemas.events import ArmiesChanged, TerritoryChanged
 from app.services import events
 
 
@@ -92,6 +92,7 @@ def _train(orders: list[RecruitmentOrder], now: datetime) -> list[_Training]:
 async def settle_player(session: AsyncSession, player_id: int) -> None:
     """Add what was produced, take what was eaten, finish due field upgrades and training. Commits."""
     player = await session.get(Player, player_id, populate_existing=True)
+    world_id = player.world_id
     since, food_before = player.resources_updated_at, player.food
     food, hunger = player.food, player.hunger
     buildings = await get_player_field_buildings(session, player_id)
@@ -187,8 +188,10 @@ async def settle_player(session: AsyncSession, player_id: int) -> None:
         session.add(garrison)
 
     await session.commit()
-    for world_id, event in published:
-        events.publish(world_id, event)
+    for world_id_of_building, event in published:
+        events.publish(world_id_of_building, event)
+    if trained:
+        events.publish(world_id, ArmiesChanged())
 
 
 async def finish_due_constructions(session: AsyncSession) -> None:

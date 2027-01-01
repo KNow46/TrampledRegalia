@@ -7,6 +7,8 @@ export interface UnitType {
   seconds: number
   /** Food eaten per hour by one unit. */
   upkeep: number
+  /** Seconds to cross one hex. */
+  march_seconds: number
   hp: number
   damage: number
   range: 'melee' | 'medium' | 'long'

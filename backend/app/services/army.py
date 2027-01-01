@@ -1,5 +1,6 @@
 """Recruitment. The training itself is caught up with in services/production.py."""
 
+from collections import Counter
 from datetime import timedelta
 from math import ceil
 
@@ -11,7 +12,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.security import utcnow
 from app.game.units import MAX_QUEUE_LENGTH, RECRUITING_BUILDING, UNITS, damage_from, training_seconds
 from app.models import Building, Player, RecruitmentOrder
-from app.repositories.army import get_garrison, get_orders
+from app.repositories.army import get_garrisons, get_orders
 from app.repositories.worlds import get_buildings
 from app.schemas.army import ArmyRead, OrderRead, UnitRead
 from app.services.production import settle_player
@@ -39,10 +40,12 @@ async def read_army_state(session: AsyncSession, player_id: int, territory_id: i
     barracks = await _get_barracks(session, territory_id)
     orders = await get_orders(session, barracks.id) if barracks else []
     level = _level(barracks)
-    garrison = await get_garrison(session, player_id, territory_id)
+    units: Counter[str] = Counter()
+    for army in await get_garrisons(session, player_id, territory_id):
+        units.update(army.units)
     now = utcnow()
     return ArmyRead(
-        units=dict(garrison.units) if garrison else {},
+        units=dict(units),
         queue=[
             OrderRead(
                 id=order.id,
@@ -59,6 +62,7 @@ async def read_army_state(session: AsyncSession, player_id: int, territory_id: i
                 cost=rules.cost,
                 seconds=training_seconds(unit_type, level),
                 upkeep=rules.upkeep,
+                march_seconds=rules.march_seconds,
                 hp=rules.hp,
                 damage=rules.damage,
                 range=rules.range,

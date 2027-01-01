@@ -11,24 +11,26 @@ from .admin import setup_admin
 from .api.router import api_router
 from .core.config import settings
 from .db.session import engine
+from .services.march import finish_due_marches
 from .services.production import finish_due_constructions
 
 logger = logging.getLogger(__name__)
 
 
-async def _finish_constructions_forever() -> None:
+async def _catch_up_forever() -> None:
     while True:
         try:
             async with AsyncSession(engine, expire_on_commit=False) as session:
                 await finish_due_constructions(session)
+                await finish_due_marches(session)
         except Exception:  # e.g. the database is busy; the loop must go on
-            logger.exception("Could not finish constructions")
+            logger.exception("Could not finish constructions or marches")
         await asyncio.sleep(1)
 
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
-    task = asyncio.create_task(_finish_constructions_forever())
+    task = asyncio.create_task(_catch_up_forever())
     yield
     task.cancel()
     with suppress(asyncio.CancelledError):

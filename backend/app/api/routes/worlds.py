@@ -10,7 +10,7 @@ from app.db.session import get_session
 from app.game.buildings import upgrade_seconds
 from app.models import Building, Player, Territory, User
 from app.repositories.worlds import get_field_buildings, get_players_in_active_worlds, get_territories
-from app.schemas.army import ArmyRead, RecruitRequest
+from app.schemas.army import ArmiesRead, ArmyRead, MoveRequest, RecruitRequest, SplitRequest
 from app.schemas.events import ConstructionStarted
 from app.schemas.world import (
     BuildingsRead,
@@ -24,6 +24,7 @@ from app.schemas.world import (
 from app.services import events
 from app.services.army import cancel_order, read_army_state, recruit
 from app.services.buildings import read_castle_state, read_field_state, start_upgrade
+from app.services.march import merge_armies, move_army, read_armies, split_army, stop_army
 from app.services.production import read_production_rates, settle_player
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
@@ -234,3 +235,71 @@ async def upgrade_field_building(
         )
         events.publish(world_id, started, player_ids=[player_id])
     return state
+
+
+async def _player_ids(session: AsyncSession, user: User, world_id: int) -> tuple[int, int]:
+    """(player id, world id); plain numbers, which survive the commits of the army services."""
+    player = await _require_player(session, user, world_id)
+    return player.id, player.world_id
+
+
+@router.get("/{world_id}/armies", response_model=ArmiesRead)
+async def read_map_armies(
+    world_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmiesRead:
+    player = await _player_ids(session, current_user, world_id)
+    # So that the units trained by now are already on the map.
+    await settle_player(session, player[0])
+    return await read_armies(session, player)
+
+
+@router.post("/{world_id}/armies/{army_id}/move", response_model=ArmiesRead)
+async def move(
+    world_id: int,
+    army_id: int,
+    payload: MoveRequest,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmiesRead:
+    player = await _player_ids(session, current_user, world_id)
+    await move_army(session, player, army_id, payload.territory_id)
+    return await read_armies(session, player)
+
+
+@router.post("/{world_id}/armies/{army_id}/stop", response_model=ArmiesRead)
+async def stop(
+    world_id: int,
+    army_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmiesRead:
+    player = await _player_ids(session, current_user, world_id)
+    await stop_army(session, player, army_id)
+    return await read_armies(session, player)
+
+
+@router.post("/{world_id}/armies/{army_id}/split", response_model=ArmiesRead)
+async def split(
+    world_id: int,
+    army_id: int,
+    payload: SplitRequest,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmiesRead:
+    player = await _player_ids(session, current_user, world_id)
+    await split_army(session, player, army_id, payload.units)
+    return await read_armies(session, player)
+
+
+@router.post("/{world_id}/armies/{army_id}/merge", response_model=ArmiesRead)
+async def merge(
+    world_id: int,
+    army_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmiesRead:
+    player = await _player_ids(session, current_user, world_id)
+    await merge_armies(session, player, army_id)
+    return await read_armies(session, player)

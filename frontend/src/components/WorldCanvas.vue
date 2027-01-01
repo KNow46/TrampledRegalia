@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import { ARMY_IMAGES, type ArmyColor, progressAt, spotKey } from '@/map/armies'
 import {
   forEachVisibleHex,
   HEX_HEIGHT,
@@ -15,13 +16,28 @@ import {
   territoryRelation,
 } from '@/map/ownership'
 import { TILE_IMAGES, tileKey } from '@/map/tiles'
+import type { MapArmy } from '@/services/march'
 import type { Territory, WorldMap } from '@/services/worlds'
 
-const props = defineProps<{ map: WorldMap }>()
+const props = defineProps<{
+  map: WorldMap
+  armies: MapArmy[]
+  selectedArmyId: number | null
+}>()
 
-// Position of the selected tile's centre on the canvas, for placing a menu.
 const emit = defineEmits<{
-  select: [selection: { tile: Territory; x: number; y: number } | null]
+  /** A click. x, y: the tile's centre on the canvas, for placing a menu. */
+  select: [
+    selection: {
+      tile: Territory
+      x: number
+      y: number
+      /** Set if an army was clicked. */
+      armyId: number | null
+    } | null,
+  ]
+  /** A right click: the quick way to send the selected army somewhere. */
+  target: [tile: Territory]
 }>()
 
 const canvas = ref<HTMLCanvasElement | null>(null)
@@ -59,6 +75,21 @@ const camera = home
       x: (bounds.left + bounds.right) / 2,
       y: (bounds.top + bounds.bottom) / 2,
     }
+
+const byId = new Map(props.map.territories.map((tile) => [tile.id, tile]))
+
+// Where a token is drawn relative to the place of its army, which is marked with
+// a dot and stays free to click, and how wide it is. Others' armies are on the
+// other side (-x), so that they do not hide the player's own.
+const TOKEN = { x: 22, y: 12, width: 42 }
+// Of the dot and the number of units.
+const ARMY_COLORS = { own: '#2a6fd6', other: '#c0362a' }
+const DOT_RADIUS = { normal: 4, highlighted: 6.5 }
+// Under the pointer.
+let hoveredArmyId: number | null = null
+const armyImages: Partial<Record<ArmyColor, HTMLImageElement>> = {}
+// Drawn last time, for clicking on them; in world pixels.
+let tokens: { x: number; y: number; armyId: number }[] = []
 
 // By the keys of TILE_IMAGES.
 const images: Record<string, ImageBitmap> = {}
@@ -124,6 +155,143 @@ function drawProgress(context: CanvasRenderingContext2D, tile: Territory) {
   context.strokeRect(x - width / 2, top, width, 9)
 }
 
+function centerOf(territoryId: number) {
+  const tile = byId.get(territoryId)
+  return tile && hexCenter(tile.q, tile.r)
+}
+
+function armyPosition(army: MapArmy, now: number) {
+  const from = centerOf(army.territory_id)
+  if (!from) return null
+  const to =
+    army.next_territory_id === null ? from : centerOf(army.next_territory_id)
+  if (!to) return null
+  const done = progressAt(army, now)
+  return {
+    x: from.x + (to.x - from.x) * done,
+    y: from.y + (to.y - from.y) * done,
+  }
+}
+
+function drawRoute(context: CanvasRenderingContext2D, army: MapArmy) {
+  const start = armyPosition(army, Date.now())
+  if (!start || army.next_territory_id === null) return
+  const points = [army.next_territory_id, ...army.path]
+    .map(centerOf)
+    .filter((point) => point !== undefined)
+  context.beginPath()
+  context.moveTo(start.x, start.y)
+  for (const { x, y } of points) context.lineTo(x, y)
+  context.setLineDash([10, 8])
+  context.lineWidth = 4
+  context.strokeStyle = '#ffe9b0'
+  context.stroke()
+  context.setLineDash([])
+
+  const end = points.at(-1)
+  if (!end) return
+  context.beginPath()
+  context.arc(end.x, end.y, 9, 0, Math.PI * 2)
+  context.fillStyle = '#ffe9b0'
+  context.fill()
+}
+
+function drawArmies(context: CanvasRenderingContext2D) {
+  const now = Date.now()
+  const spots = new Map<string, MapArmy[]>()
+  for (const army of props.armies) {
+    const key = spotKey(army)
+    spots.set(key, [...(spots.get(key) ?? []), army])
+  }
+
+  tokens = []
+  // The player's own last, on top.
+  const groups = [...spots.values()].sort(
+    (a, b) => Number(a[0]!.own) - Number(b[0]!.own),
+  )
+  // Drawn after all tokens, so that none of them hides a dot.
+  const dots: { x: number; y: number; own: boolean; highlighted: boolean }[] =
+    []
+  // Several players at one place are stacked upwards.
+  const taken = new Map<string, number>()
+  for (const group of groups) {
+    const shown =
+      group.find(({ id }) => id === props.selectedArmyId) ?? group[0]!
+    const position = armyPosition(shown, now)
+    const image = armyImages[shown.own ? 'blue' : 'red']
+    if (!position || !image) continue
+    const x = position.x + (shown.own ? TOKEN.x : -TOKEN.x)
+    const tokenY = position.y + TOKEN.y
+    const place = `${Math.round(x)},${Math.round(tokenY)}`
+    const below = taken.get(place) ?? 0
+    taken.set(place, below + 1)
+    const y = tokenY - below * 20
+    dots.push({
+      ...position,
+      own: shown.own,
+      highlighted: group.some(
+        ({ id }) => id === props.selectedArmyId || id === hoveredArmyId,
+      ),
+    })
+    const width = TOKEN.width
+    const height = (width * image.height) / image.width
+
+    context.save()
+    context.shadowColor =
+      shown.id === props.selectedArmyId ? '#ffd45c' : 'rgba(0, 0, 0, 0.7)'
+    context.shadowBlur = shown.id === props.selectedArmyId ? 18 : 6
+    context.drawImage(image, x - width / 2, y - height / 2, width, height)
+    context.restore()
+
+    const count = group.reduce((sum, army) => sum + army.size, 0)
+    const label = group.length > 1 ? `${count} ⚑${group.length}` : `${count}`
+    context.font = 'bold 12px sans-serif'
+    const box = context.measureText(label).width + 8
+    context.fillStyle = shown.own ? ARMY_COLORS.own : ARMY_COLORS.other
+    context.fillRect(x - box / 2, y + height / 2 - 5, box, 15)
+    context.strokeStyle = '#f0e0bb'
+    context.lineWidth = 1
+    context.strokeRect(x - box / 2, y + height / 2 - 5, box, 15)
+    context.fillStyle = '#fff'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    context.fillText(label, x, y + height / 2 + 3)
+
+    tokens.push({ x, y, armyId: shown.id })
+  }
+  drawDots(context, dots)
+}
+
+function drawDots(
+  context: CanvasRenderingContext2D,
+  dots: { x: number; y: number; own: boolean; highlighted: boolean }[],
+) {
+  // The highlighted ones last, on top.
+  dots.sort((a, b) => Number(a.highlighted) - Number(b.highlighted))
+  for (const dot of dots) {
+    // Own and others' armies at one place: side by side, so that both show.
+    const shared = dots.some(
+      (other) =>
+        other.own !== dot.own &&
+        Math.hypot(other.x - dot.x, other.y - dot.y) < DOT_RADIUS.normal,
+    )
+    const x = dot.x + (shared ? (dot.own ? 1 : -1) * DOT_RADIUS.normal : 0)
+    context.beginPath()
+    context.arc(
+      x,
+      dot.y,
+      dot.highlighted ? DOT_RADIUS.highlighted : DOT_RADIUS.normal,
+      0,
+      Math.PI * 2,
+    )
+    context.fillStyle = dot.own ? ARMY_COLORS.own : ARMY_COLORS.other
+    context.fill()
+    context.lineWidth = dot.highlighted ? 2 : 1.5
+    context.strokeStyle = '#fff'
+    context.stroke()
+  }
+}
+
 function draw() {
   frame = 0
   const element = canvas.value
@@ -173,10 +341,14 @@ function draw() {
     drawHighlight(context, tile, RELATION_COLORS[relation])
   }
   for (const tile of underConstruction) drawProgress(context, tile)
+  const selected = props.armies.find(({ id }) => id === props.selectedArmyId)
+  if (selected?.own) drawRoute(context, selected)
+  drawArmies(context)
 
   window.clearTimeout(progressTimer)
-  if (underConstruction.length) {
-    progressTimer = window.setTimeout(requestDraw, 500)
+  const marching = props.armies.some((army) => army.arrives_in !== null)
+  if (marching || underConstruction.length) {
+    progressTimer = window.setTimeout(requestDraw, marching ? 40 : 500)
   }
 }
 
@@ -227,8 +399,34 @@ function startDrag(event: PointerEvent) {
   emit('select', null)
 }
 
+/** World position under the pointer. */
+function pointAt(event: MouseEvent) {
+  const element = canvas.value!
+  const box = element.getBoundingClientRect()
+  return {
+    x: camera.x - element.clientWidth / 2 + event.clientX - box.left,
+    y: camera.y - element.clientHeight / 2 + event.clientY - box.top,
+  }
+}
+
+function armyAt({ x, y }: { x: number; y: number }) {
+  // The one drawn last is on top.
+  const token = [...tokens]
+    .reverse()
+    .find((item) => Math.hypot(item.x - x, item.y - y) <= TOKEN.width / 2)
+  return token?.armyId ?? null
+}
+
+function hover(armyId: number | null) {
+  if (armyId === hoveredArmyId) return
+  hoveredArmyId = armyId
+  canvas.value!.style.cursor = armyId === null ? '' : 'var(--cursor-pointer)'
+  requestDraw()
+}
+
 function moveDrag(event: PointerEvent) {
-  if (drag?.pointerId !== event.pointerId) return
+  if (!drag) return hover(armyAt(pointAt(event)))
+  if (drag.pointerId !== event.pointerId) return
   drag.moved ||=
     Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >
     CLICK_TOLERANCE
@@ -251,20 +449,28 @@ function release(event: PointerEvent) {
 function selectAt(event: PointerEvent) {
   const element = canvas.value
   if (!element) return
-  const box = element.getBoundingClientRect()
-  // World position of the canvas's top left corner.
-  const left = camera.x - element.clientWidth / 2
-  const top = camera.y - element.clientHeight / 2
-
-  const { q, r } = hexAt(
-    left + event.clientX - box.left,
-    top + event.clientY - box.top,
-  )
+  const point = pointAt(event)
+  const { q, r } = hexAt(point.x, point.y)
   const tile = territories.get(key(q, r))
   if (!tile) return
   const center = hexCenter(q, r)
-  emit('select', { tile, x: center.x - left, y: center.y - top })
+  emit('select', {
+    tile,
+    // On the canvas.
+    x: center.x - camera.x + element.clientWidth / 2,
+    y: center.y - camera.y + element.clientHeight / 2,
+    armyId: armyAt(point),
+  })
 }
+
+function targetAt(event: MouseEvent) {
+  const { x, y } = pointAt(event)
+  const { q, r } = hexAt(x, y)
+  const tile = territories.get(key(q, r))
+  if (tile) emit('target', tile)
+}
+
+watch(() => [props.armies, props.selectedArmyId], requestDraw)
 
 function endDrag() {
   drag = null
@@ -273,6 +479,18 @@ function endDrag() {
 onMounted(async () => {
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(canvas.value!)
+
+  for (const color of ['blue', 'red'] as const) {
+    const token = new Image()
+    token.src = `${import.meta.env.BASE_URL}images/${ARMY_IMAGES[color]}`
+    token
+      .decode()
+      .then(() => {
+        armyImages[color] = token
+        if (!isUnmounted) requestDraw()
+      })
+      .catch(console.error)
+  }
 
   await Promise.all(
     Object.entries(TILE_IMAGES).map(async ([look, path]) => {
@@ -299,9 +517,11 @@ onBeforeUnmount(() => {
     class="world-canvas"
     @pointerdown="startDrag"
     @pointermove="moveDrag"
+    @pointerleave="hover(null)"
     @pointerup="release"
     @pointercancel="endDrag"
     @lostpointercapture="endDrag"
+    @contextmenu.prevent="targetAt"
   ></canvas>
 </template>
 

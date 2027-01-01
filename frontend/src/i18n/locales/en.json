@@ -129,7 +129,12 @@
     "noBarracks": "Build the barracks first",
     "queueFull": "The recruitment queue is full",
     "queueChanged": "The recruitment queue has just changed, try again",
-    "orderNotFound": "Order not found"
+    "orderNotFound": "Order not found",
+    "armyNotFound": "Army not found",
+    "armyMarching": "The army is on the march",
+    "noWay": "There is no way there",
+    "notEnoughUnits": "Not enough units",
+    "unitStays": "At least one unit has to stay"
   },
   "map": {
     "loading": "Loading map…",
@@ -204,10 +209,29 @@
     "submit": "Recruit",
     "queue": "Queue",
     "cancel": "Cancel order",
-    "upkeep": "Food upkeep"
+    "upkeep": "Food upkeep",
+    "speed": "Speed"
   },
   "hunger": {
     "title": "Hunger",
     "effect": "Fighting power of all units"
+  },
+  "army": {
+    "title": "Army",
+    "standing": "Standing",
+    "marching": "Marching, arrives in {time}",
+    "stopped": "Stopped on the way",
+    "speed": "{seconds} s per field",
+    "move": "Move",
+    "stop": "Stop",
+    "split": "Split",
+    "detach": "Detach",
+    "merge": "Merge",
+    "cancel": "Cancel",
+    "take": "{unit}: how many to detach",
+    "chooseTarget": "Click the destination on the map (or right-click).",
+    "owner": "Player: {name}",
+    "size": "units: {count}",
+    "onTheMarch": "Marching"
   }
 }

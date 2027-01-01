@@ -129,7 +129,12 @@
     "noBarracks": "Najpierw zbuduj koszary",
     "queueFull": "Kolejka rekrutacji jest pełna",
     "queueChanged": "Kolejka rekrutacji właśnie się zmieniła, spróbuj ponownie",
-    "orderNotFound": "Nie znaleziono zlecenia"
+    "orderNotFound": "Nie znaleziono zlecenia",
+    "armyNotFound": "Nie znaleziono armii",
+    "armyMarching": "Armia jest w marszu",
+    "noWay": "Nie ma tam drogi",
+    "notEnoughUnits": "Za mało jednostek",
+    "unitStays": "Przynajmniej jedna jednostka musi zostać"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -204,10 +209,29 @@
     "submit": "Rekrutuj",
     "queue": "Kolejka",
     "cancel": "Anuluj zlecenie",
-    "upkeep": "Zużycie jedzenia"
+    "upkeep": "Zużycie jedzenia",
+    "speed": "Szybkość"
   },
   "hunger": {
     "title": "Głód",
     "effect": "Skuteczność wszystkich jednostek w walce"
+  },
+  "army": {
+    "title": "Wojsko",
+    "standing": "Postój",
+    "marching": "W marszu, dotrze za {time}",
+    "stopped": "Zatrzymane w drodze",
+    "speed": "{seconds} s na pole",
+    "move": "Przesuń",
+    "stop": "Zatrzymaj",
+    "split": "Podziel",
+    "detach": "Odłącz",
+    "merge": "Połącz",
+    "cancel": "Anuluj",
+    "take": "{unit}: ilu odłączyć",
+    "chooseTarget": "Kliknij cel na mapie (albo prawym przyciskiem).",
+    "owner": "Gracz: {name}",
+    "size": "jednostek: {count}",
+    "onTheMarch": "W marszu"
   }
 }
