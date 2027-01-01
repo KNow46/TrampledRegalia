@@ -17,9 +17,10 @@ from app.game.buildings import (
     upgrade_cost,
     upgrade_seconds,
 )
+from app.game.units import RECRUITING_BUILDING, training_speed
 from app.models import Building, Player, Territory
 from app.repositories.worlds import get_buildings
-from app.schemas.world import BuildingRead, BuildingsRead, ProductionRead, UpgradeRead
+from app.schemas.world import BuildingRead, BuildingsRead, ProductionRead, TrainingSpeedRead, UpgradeRead
 from app.services.production import settle_production
 
 
@@ -62,12 +63,19 @@ def _describe(building_types: list[str], built: dict[str, Building]) -> Building
                 per_hour=production_per_hour(building_type, level),
                 next_per_hour=production_per_hour(building_type, level + 1) if level < MAX_LEVEL else None,
             )
+        speed = None
+        if building_type == RECRUITING_BUILDING:
+            speed = TrainingSpeedRead(
+                percent=training_speed(level),
+                next_percent=training_speed(level + 1) if level < MAX_LEVEL else None,
+            )
         buildings.append(
             BuildingRead(
                 building_type=building_type,
                 level=level,
                 max_level=MAX_LEVEL,
                 production=production,
+                training_speed=speed,
                 upgrade=upgrade,
             )
         )

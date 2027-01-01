@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import {
@@ -9,11 +9,19 @@ import {
   type Sprite,
 } from '@/castle/config'
 import { loadHitMask, spriteAt } from '@/castle/hitTest'
+import { useArmy } from '@/castle/useArmy'
 import { useBuildings } from '@/castle/useBuildings'
 import AnimatedSprite from '@/components/AnimatedSprite.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
+import RecruitMenu from '@/components/RecruitMenu.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
 import UpgradeMenu from '@/components/UpgradeMenu.vue'
+import {
+  cancelRecruitment,
+  fetchArmy,
+  recruitUnits,
+  unitIcon,
+} from '@/services/army'
 import { fetchCastle, type Resources, startUpgrade } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
@@ -46,7 +54,56 @@ const {
   },
 })
 
+const {
+  army,
+  error: recruitError,
+  pending: recruiting,
+  ordersVersion,
+  secondsToNextUnit,
+  recruit,
+  cancel: cancelOrder,
+  reload: reloadArmy,
+} = useArmy({
+  fetch: () => fetchArmy(worldId, territoryId, authStore.token),
+  recruit: (unit_type, amount) =>
+    recruitUnits(worldId, territoryId, { unit_type, amount }, authStore.token),
+  cancel: (orderId) =>
+    cancelRecruitment(worldId, territoryId, orderId, authStore.token),
+})
+
+/** The unit shown in the recruitment menu; null while it is closed. */
+const recruitingUnit = ref<string | null>(null)
+
+const garrison = computed(() =>
+  Object.entries(army.value?.units ?? {}).map(([type, count]) => ({
+    type,
+    count,
+  })),
+)
+
+function openRecruitment(unitType?: string) {
+  const type = unitType ?? army.value?.unit_types[0]?.unit_type
+  if (!type) return
+  close()
+  recruitingUnit.value = type
+}
+
 const buildings = computed(() => castle.value?.buildings ?? [])
+const hasBarracks = computed(() =>
+  buildings.value.some(
+    ({ building_type, level }) => building_type === 'barracks' && level > 0,
+  ),
+)
+
+// Training times depend on the barracks.
+watch(
+  () =>
+    buildings.value.find(({ building_type }) => building_type === 'barracks')
+      ?.level,
+  (level, before) => {
+    if (before !== undefined && level !== before) void reloadArmy()
+  },
+)
 
 const sprites = computed(() =>
   buildings.value
@@ -198,9 +255,23 @@ function close() {
     <p v-else-if="errorMessage" class="alert error">{{ errorMessage }}</p>
     <p v-else class="message">{{ $t('castle.loading') }}</p>
 
+    <!-- The units standing in the castle. -->
+    <ul v-if="garrison.length" class="garrison-bar game-frame">
+      <li v-for="{ type, count } in garrison" :key="type">
+        <button
+          type="button"
+          :aria-label="`${$t(`units.${type}`)}: ${count}`"
+          @click="openRecruitment(type)"
+        >
+          <img :src="unitIcon(type)" alt="" draggable="false" />
+          {{ count }}
+        </button>
+      </li>
+    </ul>
+
     <ResourceBar
       :world-id="worldId"
-      :version="resourcesVersion"
+      :version="resourcesVersion + ordersVersion"
       @loaded="resources = $event"
     />
 
@@ -220,6 +291,31 @@ function close() {
       :error-message="upgradeError"
       @close="close"
       @upgrade="upgrade(menu.building.building_type)"
+    >
+      <button
+        v-if="
+          menu.building.building_type === 'barracks' && menu.building.level > 0
+        "
+        type="button"
+        class="button"
+        @click="openRecruitment()"
+      >
+        {{ $t('recruit.title') }}
+      </button>
+    </UpgradeMenu>
+
+    <RecruitMenu
+      v-if="recruitingUnit && army"
+      v-model="recruitingUnit"
+      :army="army"
+      :resources="resources"
+      :can-recruit="hasBarracks"
+      :seconds-to-next-unit="secondsToNextUnit"
+      :pending="recruiting"
+      :error-message="recruitError"
+      @close="recruitingUnit = null"
+      @recruit="recruit"
+      @cancel="cancelOrder"
     />
   </main>
 </template>
@@ -317,6 +413,52 @@ function close() {
 
 .site img {
   width: 100%;
+}
+
+.garrison-bar {
+  position: absolute;
+  z-index: 45;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 6px;
+  border-radius: 10px;
+  list-style: none;
+}
+
+.garrison-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 42px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.garrison-bar img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+}
+
+/* On narrow screens the resource bar takes the bottom. */
+@media (max-width: 960px) {
+  .garrison-bar {
+    top: 72px;
+    bottom: auto;
+  }
 }
 
 .message {

@@ -124,7 +124,12 @@
     "notEnoughResources": "Not enough resources",
     "territoryNotFound": "Territory not found",
     "wrongTerrain": "This building cannot be built on this territory",
-    "territoryTaken": "This territory already has a building"
+    "territoryTaken": "This territory already has a building",
+    "unitNotFound": "Unit not found",
+    "noBarracks": "Build the barracks first",
+    "queueFull": "The recruitment queue is full",
+    "queueChanged": "The recruitment queue has just changed, try again",
+    "orderNotFound": "Order not found"
   },
   "map": {
     "loading": "Loading map…",
@@ -164,10 +169,40 @@
     "time": "Build time",
     "build": "Build",
     "upgrade": "Upgrade",
-    "inProgress": "Building"
+    "inProgress": "Building",
+    "trainingSpeed": "Recruitment speed"
   },
   "territory": {
     "choose": "Choose a building",
     "loading": "Loading territory…"
+  },
+  "units": {
+    "swordsman": "Swordsman",
+    "spearman": "Spearman",
+    "archer": "Archer",
+    "knight": "Knight",
+    "ballista": "Ballista",
+    "catapult": "Catapult",
+    "ram": "Battering ram"
+  },
+  "ranges": {
+    "melee": "Melee",
+    "medium": "Medium",
+    "long": "Long"
+  },
+  "recruit": {
+    "title": "Recruitment",
+    "hp": "Health",
+    "damage": "Damage",
+    "range": "Range",
+    "defense": "Defence bonus",
+    "against": "Damage against",
+    "from": "Damage from",
+    "none": "No changes",
+    "time": "Training time",
+    "amount": "Amount",
+    "submit": "Recruit",
+    "queue": "Queue",
+    "cancel": "Cancel order"
   }
 }

@@ -7,9 +7,7 @@ from app.models import Player, Territory, User, World
 
 
 @pytest.mark.asyncio
-async def test_field_building_needs_own_territory_and_right_terrain(
-    client: AsyncClient, session: AsyncSession
-) -> None:
+async def test_field_building_needs_own_territory_and_right_terrain(client: AsyncClient, session: AsyncSession) -> None:
     user = User(email="owner@example.com", username="owner", is_verified=True)
     world = World()
     session.add_all([user, world])

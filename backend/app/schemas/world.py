@@ -48,11 +48,19 @@ class ProductionRead(BaseModel):
     next_per_hour: int | None  # None at the maximum level
 
 
+class TrainingSpeedRead(BaseModel):
+    """How much faster units are recruited, in percent."""
+
+    percent: int  # at the current level
+    next_percent: int | None  # None at the maximum level
+
+
 class BuildingRead(BaseModel):
     building_type: str
     level: int  # 0 = not built
     max_level: int
     production: ProductionRead | None = None  # None if it produces nothing
+    training_speed: TrainingSpeedRead | None = None  # only the barracks
     upgrade: UpgradeRead | None  # None at the maximum level
 
 

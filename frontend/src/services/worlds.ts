@@ -43,6 +43,8 @@ export interface CastleBuilding {
     per_hour: number
     next_per_hour: number | null
   } | null
+  /** Only for the barracks: how much faster units are recruited, in percent. */
+  training_speed: { percent: number; next_percent: number | null } | null
   /** The next level; null at the maximum one. */
   upgrade: {
     cost: Partial<Record<(typeof RESOURCES)[number], number>>

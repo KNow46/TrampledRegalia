@@ -10,6 +10,7 @@ from app.db.session import get_session
 from app.game.buildings import upgrade_seconds
 from app.models import Building, Player, Territory, User
 from app.repositories.worlds import get_field_buildings, get_players_in_active_worlds, get_territories
+from app.schemas.army import ArmyRead, RecruitRequest
 from app.schemas.events import ConstructionStarted
 from app.schemas.world import (
     BuildingsRead,
@@ -21,6 +22,7 @@ from app.schemas.world import (
     WorldRead,
 )
 from app.services import events
+from app.services.army import cancel_order, read_army_state, recruit
 from app.services.buildings import read_castle_state, read_field_state, start_upgrade
 from app.services.production import read_production_rates, settle_production
 
@@ -144,6 +146,45 @@ async def upgrade_building(
     player = await _require_castle(session, current_user, world_id, territory_id)
     await start_upgrade(session, player.id, territory_id, building_type, is_external=False)
     return await read_castle_state(session, territory_id)
+
+
+@router.get("/{world_id}/castles/{territory_id}/army", response_model=ArmyRead)
+async def read_army(
+    world_id: int,
+    territory_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmyRead:
+    player = await _require_castle(session, current_user, world_id, territory_id)
+    return await read_army_state(session, player.id, territory_id)
+
+
+@router.post("/{world_id}/castles/{territory_id}/army/recruit", response_model=ArmyRead)
+async def recruit_units(
+    world_id: int,
+    territory_id: int,
+    payload: RecruitRequest,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmyRead:
+    player = await _require_castle(session, current_user, world_id, territory_id)
+    player_id = player.id
+    await recruit(session, player_id, territory_id, payload.unit_type, payload.amount)
+    return await read_army_state(session, player_id, territory_id)
+
+
+@router.delete("/{world_id}/castles/{territory_id}/army/queue/{order_id}", response_model=ArmyRead)
+async def cancel_recruitment(
+    world_id: int,
+    territory_id: int,
+    order_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ArmyRead:
+    player = await _require_castle(session, current_user, world_id, territory_id)
+    player_id = player.id
+    await cancel_order(session, player_id, territory_id, order_id)
+    return await read_army_state(session, player_id, territory_id)
 
 
 async def _require_field(

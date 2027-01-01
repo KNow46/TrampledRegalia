@@ -124,7 +124,12 @@
     "notEnoughResources": "Za mało surowców",
     "territoryNotFound": "Nie znaleziono terytorium",
     "wrongTerrain": "Tego budynku nie można postawić na tym terytorium",
-    "territoryTaken": "Na tym terytorium stoi już budynek"
+    "territoryTaken": "Na tym terytorium stoi już budynek",
+    "unitNotFound": "Nie znaleziono jednostki",
+    "noBarracks": "Najpierw zbuduj koszary",
+    "queueFull": "Kolejka rekrutacji jest pełna",
+    "queueChanged": "Kolejka rekrutacji właśnie się zmieniła, spróbuj ponownie",
+    "orderNotFound": "Nie znaleziono zlecenia"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -164,10 +169,40 @@
     "time": "Czas budowy",
     "build": "Zbuduj",
     "upgrade": "Rozbuduj",
-    "inProgress": "Trwa budowa"
+    "inProgress": "Trwa budowa",
+    "trainingSpeed": "Szybkość rekrutacji"
   },
   "territory": {
     "choose": "Wybierz budynek",
     "loading": "Wczytywanie terytorium…"
+  },
+  "units": {
+    "swordsman": "Miecznik",
+    "spearman": "Włócznik",
+    "archer": "Łucznik",
+    "knight": "Rycerz",
+    "ballista": "Balista",
+    "catapult": "Katapulta",
+    "ram": "Taran"
+  },
+  "ranges": {
+    "melee": "Zwarcie",
+    "medium": "Średni",
+    "long": "Duży"
+  },
+  "recruit": {
+    "title": "Rekrutacja",
+    "hp": "Zdrowie",
+    "damage": "Obrażenia",
+    "range": "Zasięg",
+    "defense": "Bonus obronny",
+    "against": "Obrażenia przeciwko",
+    "from": "Obrażenia od",
+    "none": "Bez zmian",
+    "time": "Czas szkolenia",
+    "amount": "Liczba",
+    "submit": "Rekrutuj",
+    "queue": "Kolejka",
+    "cancel": "Anuluj zlecenie"
   }
 }

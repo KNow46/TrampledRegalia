@@ -100,6 +100,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
           → <strong>+{{ building.production.next_per_hour }}/h</strong>
         </template>
       </p>
+      <p v-else-if="building.training_speed">
+        {{ $t('upgrade.trainingSpeed') }}: +{{
+          building.training_speed.percent
+        }}%
+        <template v-if="building.training_speed.next_percent !== null">
+          → <strong>+{{ building.training_speed.next_percent }}%</strong>
+        </template>
+      </p>
       <p v-else class="muted">{{ $t('upgrade.noStats') }}</p>
 
       <template v-if="building.upgrade">
@@ -146,6 +154,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
       <p v-else class="muted">{{ $t('server.maxLevel') }}</p>
 
       <p v-if="errorMessage" class="alert error">{{ errorMessage }}</p>
+      <!-- What else can be done in this building. -->
+      <slot />
     </section>
   </div>
 </template>
