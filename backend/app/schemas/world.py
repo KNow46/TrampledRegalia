@@ -8,6 +8,14 @@ class WorldRead(BaseModel):
     nickname: str
 
 
+class ConstructionRead(BaseModel):
+    """A field building being built or upgraded."""
+
+    building_type: str
+    duration_seconds: int
+    remaining_seconds: int
+
+
 class TerritoryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -16,6 +24,9 @@ class TerritoryRead(BaseModel):
     r: int
     owner_id: int | None
     has_castle: bool
+    terrain: str
+    building_type: str | None = None  # the field building, once it is built
+    construction: ConstructionRead | None = None  # only on the player's own territories
 
 
 class WorldMapRead(BaseModel):
@@ -31,14 +42,23 @@ class UpgradeRead(BaseModel):
     remaining_seconds: int | None  # None until it is started
 
 
+class ProductionRead(BaseModel):
+    resource: str
+    per_hour: int  # at the current level
+    next_per_hour: int | None  # None at the maximum level
+
+
 class BuildingRead(BaseModel):
     building_type: str
     level: int  # 0 = not built
     max_level: int
+    production: ProductionRead | None = None  # None if it produces nothing
     upgrade: UpgradeRead | None  # None at the maximum level
 
 
-class CastleRead(BaseModel):
+class BuildingsRead(BaseModel):
+    """Buildings of a castle, or of the field of a territory."""
+
     buildings: list[BuildingRead]
 
 

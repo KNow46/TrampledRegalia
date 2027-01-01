@@ -1,4 +1,4 @@
-"""Create a 30x30 world with two players, each with a castle and two fields next to it. For local development only.
+"""Create a 30x30 world with two players, each with a castle and the six fields around it. For local development only.
 
 Run from backend/:  uv run python -m scripts.seed_dev_world
 """
@@ -14,16 +14,19 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.config import settings
 from app.core.security import get_password_hash, utcnow
 from app.db.session import engine
+from app.game.territories import Terrain
 from app.models import Building, Player, Territory, User, World
 from app.repositories.users import get_user_by_email, get_user_by_username
 from app.schemas.auth import normalize_email
 
 WORLD_SIZE = 30
-SECOND_EMAIL = "player2@example.com"
-CASTLES = ((7, 7), (22, 22))  # (column, row)
+CASTLES = ((13, 15), (17, 15))  # (column, row); close, so that both are on the first screen
 CASTLE_BUILDINGS = {"walls": 7, "forge": 7, "barracks": 7, "well": 7}  # type: level
 BUILDING_HP = 100  # placeholder until there is a game config
-FIELDS_NEXT_TO_CASTLE = ((-1, 0), (1, 0))  # axial (q, r) offsets: west and east
+FIELDS_NEXT_TO_CASTLE = ((-1, 0), (1, 0), (0, -1), (1, -1), (-1, 1), (0, 1))  # axial (q, r) offsets
+GOLD_NEXT_TO_CASTLE = (1, 0)  # east
+GOLD_ELSEWHERE = ((3, 12), (12, 4), (15, 15), (18, 26), (26, 17))  # (column, row), nobody's
+STARTING_RESOURCES = {"wood": 5000, "stone": 5000, "food": 5000, "iron": 5000}  # enough to try building
 
 
 def _to_axial(column: int, row: int) -> tuple[int, int]:
@@ -52,9 +55,9 @@ async def _ensure_user(session: AsyncSession, email: str, password: str, is_admi
     return user, password_set
 
 
-async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
+async def seed(session: AsyncSession, admin_email: str, second_email: str, password: str) -> None:
     admin, admin_password_set = await _ensure_user(session, normalize_email(admin_email), password, is_admin=True)
-    second, second_password_set = await _ensure_user(session, SECOND_EMAIL, password, is_admin=False)
+    second, second_password_set = await _ensure_user(session, normalize_email(second_email), password, is_admin=False)
 
     if (await session.exec(select(Player).where(Player.user_id == admin.id))).first() is not None:
         await session.commit()
@@ -64,19 +67,31 @@ async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
         session.add(world)
         await session.flush()
 
-        players = [Player(user_id=user.id, world_id=world.id, nickname=user.username) for user in (admin, second)]
+        players = [
+            Player(user_id=user.id, world_id=world.id, nickname=user.username, **STARTING_RESOURCES)
+            for user in (admin, second)
+        ]
         session.add_all(players)
         await session.flush()
 
         castles, owners = set(), {}
+        gold = {_to_axial(*position) for position in GOLD_ELSEWHERE}
         for position, player in zip(CASTLES, players, strict=True):
             q, r = _to_axial(*position)
             castles.add((q, r))
             owners[q, r] = player.id
+            gold.add((q + GOLD_NEXT_TO_CASTLE[0], r + GOLD_NEXT_TO_CASTLE[1]))
             for dq, dr in FIELDS_NEXT_TO_CASTLE:
                 owners[q + dq, r + dr] = player.id
         territories = [
-            Territory(world_id=world.id, q=q, r=r, owner_id=owners.get((q, r)), has_castle=(q, r) in castles)
+            Territory(
+                world_id=world.id,
+                q=q,
+                r=r,
+                owner_id=owners.get((q, r)),
+                has_castle=(q, r) in castles,
+                terrain=Terrain.GOLD if (q, r) in gold else Terrain.PLAIN,
+            )
             for row in range(WORLD_SIZE)
             for q, r in (_to_axial(column, row) for column in range(WORLD_SIZE))
         ]
@@ -100,6 +115,9 @@ async def seed(session: AsyncSession, admin_email: str, password: str) -> None:
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--admin-email", default=settings.admin_email, help="default: BACKEND_ADMIN_EMAIL")
+    parser.add_argument(
+        "--second-email", default=settings.second_player_email, help="default: BACKEND_SECOND_PLAYER_EMAIL"
+    )
     parser.add_argument("--password", help="for accounts that have none yet (random if omitted)")
     args = parser.parse_args()
 
@@ -109,8 +127,11 @@ async def main() -> None:
     if not args.admin_email:
         raise SystemExit("Set BACKEND_ADMIN_EMAIL in backend/.env or pass --admin-email.")
 
+    if normalize_email(args.admin_email) == normalize_email(args.second_email):
+        raise SystemExit("The two players need different e-mail addresses.")
+
     async with AsyncSession(engine, expire_on_commit=False) as session:
-        await seed(session, args.admin_email, args.password or secrets.token_urlsafe(12))
+        await seed(session, args.admin_email, args.second_email, args.password or secrets.token_urlsafe(12))
     await engine.dispose()
 
 

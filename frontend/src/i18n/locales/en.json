@@ -121,7 +121,10 @@
     "buildingNotFound": "Building not found",
     "upgradeInProgress": "Upgrade already in progress",
     "maxLevel": "Building is at the maximum level",
-    "notEnoughResources": "Not enough resources"
+    "notEnoughResources": "Not enough resources",
+    "territoryNotFound": "Territory not found",
+    "wrongTerrain": "This building cannot be built on this territory",
+    "territoryTaken": "This territory already has a building"
   },
   "map": {
     "loading": "Loading map…",
@@ -145,7 +148,12 @@
     "walls": "Walls",
     "forge": "Forge",
     "barracks": "Barracks",
-    "well": "Well"
+    "well": "Well",
+    "sawmill": "Sawmill",
+    "quarry": "Quarry",
+    "farm": "Farm",
+    "iron_mine": "Iron mine",
+    "gold_mine": "Gold mine"
   },
   "upgrade": {
     "close": "Close",
@@ -157,5 +165,9 @@
     "build": "Build",
     "upgrade": "Upgrade",
     "inProgress": "Building"
+  },
+  "territory": {
+    "choose": "Choose a building",
+    "loading": "Loading territory…"
   }
 }

@@ -17,6 +17,8 @@ const props = defineProps<{
   progress: { value: number; secondsLeft: number } | null
   pending: boolean
   errorMessage: string
+  /** The image is a whole hex, without transparent margins. */
+  tile?: boolean
 }>()
 const emit = defineEmits<{ close: []; upgrade: [] }>()
 const closeButton = useTemplateRef('closeButton')
@@ -79,10 +81,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
         </template>
       </p>
 
-      <img class="picture" :src="image" alt="" draggable="false" />
+      <img
+        class="picture"
+        :class="{ tile }"
+        :src="image"
+        alt=""
+        draggable="false"
+      />
 
       <h3>{{ $t('upgrade.stats') }}</h3>
-      <p class="muted">{{ $t('upgrade.noStats') }}</p>
+      <p v-if="building.production" class="production">
+        <img
+          :src="iconUrl(building.production.resource)"
+          :alt="$t(`resources.${building.production.resource}`)"
+        />
+        +{{ building.production.per_hour }}/h
+        <template v-if="building.production.next_per_hour !== null">
+          → <strong>+{{ building.production.next_per_hour }}/h</strong>
+        </template>
+      </p>
+      <p v-else class="muted">{{ $t('upgrade.noStats') }}</p>
 
       <template v-if="building.upgrade">
         <h3>{{ $t('upgrade.cost') }}</h3>
@@ -187,6 +205,12 @@ h3 {
   pointer-events: none;
 }
 
+.picture.tile {
+  margin: 0;
+  scale: 1;
+  object-fit: contain;
+}
+
 .muted {
   color: var(--color-muted);
 }
@@ -207,7 +231,14 @@ h3 {
   font-weight: 700;
 }
 
-.costs img {
+.production {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.costs img,
+.production img {
   width: 26px;
   height: 26px;
   object-fit: contain;

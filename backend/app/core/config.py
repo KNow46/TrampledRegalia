@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = False
     google_client_id: str | None = None
     admin_email: str | None = None  # the admin account created by scripts/seed_dev_world.py
+    second_player_email: str = "player2@example.com"  # the other account it creates
 
     @field_validator("secret_key")
     @classmethod

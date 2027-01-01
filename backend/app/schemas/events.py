@@ -1,0 +1,28 @@
+"""Events sent live to the players of a world.
+
+To add one: a class here, events.publish(...) where it happens, and in the frontend
+(services/worldEvents.ts) its type and a handler.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+from app.schemas.world import ConstructionRead
+
+
+class WorldEvent(BaseModel):
+    type: str  # tells the client what it got; each event fixes its own
+
+
+class TerritoryChanged(WorldEvent):
+    type: Literal["territory_changed"] = "territory_changed"
+    territory_id: int
+    building_type: str | None
+
+
+class ConstructionStarted(WorldEvent, ConstructionRead):
+    """Private: only for the player who is building."""
+
+    type: Literal["construction_started"] = "construction_started"
+    territory_id: int

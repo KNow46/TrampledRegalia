@@ -5,12 +5,26 @@ export interface WorldSummary {
   nickname: string
 }
 
+/** A field building being built or upgraded. */
+export interface Construction {
+  building_type: string
+  duration_seconds: number
+  remaining_seconds: number
+  /** On this device's clock; set when received. */
+  finishes_at?: number
+}
+
 export interface Territory {
   id: number
   q: number
   r: number
   owner_id: number | null
   has_castle: boolean
+  terrain: string
+  /** The building in the field, once it is built. */
+  building_type: string | null
+  /** Only on the player's own territories. */
+  construction: Construction | null
 }
 
 export interface WorldMap {
@@ -23,6 +37,12 @@ export interface CastleBuilding {
   /** 0 = not built. */
   level: number
   max_level: number
+  /** Per hour, now and at the next level; null if it produces nothing. */
+  production: {
+    resource: (typeof RESOURCES)[number]
+    per_hour: number
+    next_per_hour: number | null
+  } | null
   /** The next level; null at the maximum one. */
   upgrade: {
     cost: Partial<Record<(typeof RESOURCES)[number], number>>
@@ -60,6 +80,25 @@ export const startUpgrade = (
 ) =>
   apiFetch<Castle>(
     `/worlds/${worldId}/castles/${territoryId}/buildings/${buildingType}/upgrade`,
+    { method: 'POST', token },
+  )
+
+/** The field building of a territory, or everything that can be built there. */
+export const fetchTerritory = (
+  worldId: number,
+  territoryId: number,
+  token: string | null,
+) =>
+  apiFetch<Castle>(`/worlds/${worldId}/territories/${territoryId}`, { token })
+
+export const startFieldUpgrade = (
+  worldId: number,
+  territoryId: number,
+  buildingType: string,
+  token: string | null,
+) =>
+  apiFetch<Castle>(
+    `/worlds/${worldId}/territories/${territoryId}/buildings/${buildingType}/upgrade`,
     { method: 'POST', token },
   )
 

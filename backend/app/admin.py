@@ -121,7 +121,14 @@ class PlayerAdmin(GameModelView, model=Player):
 
 
 class TerritoryAdmin(GameModelView, model=Territory):
-    form_columns = [Territory.world_id, Territory.owner_id, Territory.q, Territory.r, Territory.has_castle]
+    form_columns = [
+        Territory.world_id,
+        Territory.owner_id,
+        Territory.q,
+        Territory.r,
+        Territory.has_castle,
+        Territory.terrain,
+    ]
     column_sortable_list = [Territory.id, Territory.owner_id, Territory.q, Territory.r, Territory.has_castle]
     # Castles first, otherwise they are lost among thousands of empty hexes.
     column_default_sort = [(Territory.has_castle, True), (Territory.id, False)]

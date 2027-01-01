@@ -122,3 +122,45 @@ export async function apiFetch<T>(
 }
 
 export { API_BASE_URL }
+
+/**
+ * Reads server-sent events until the server ends the stream or `signal` aborts.
+ * Not EventSource, which cannot send the token in a header.
+ */
+export async function apiStream(
+  path: string,
+  options: {
+    token: string | null
+    signal: AbortSignal
+    onOpen: () => void
+    onData: (data: unknown) => void
+  },
+): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${options.token}` },
+    signal: options.signal,
+  })
+  if (!response.ok || !response.body) {
+    throw new ApiError(response.statusText, response.status)
+  }
+
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  let opened = false
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) return
+    if (!opened) {
+      opened = true
+      options.onOpen()
+    }
+    // A message ends with an empty line; the last piece may be unfinished.
+    const messages = (buffer + value).split('\n\n')
+    buffer = messages.pop() ?? ''
+    for (const message of messages) {
+      if (message.startsWith('data: ')) {
+        options.onData(JSON.parse(message.slice('data: '.length)))
+      }
+    }
+  }
+}

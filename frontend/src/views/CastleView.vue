@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import {
@@ -9,17 +9,12 @@ import {
   type Sprite,
 } from '@/castle/config'
 import { loadHitMask, spriteAt } from '@/castle/hitTest'
+import { useBuildings } from '@/castle/useBuildings'
 import AnimatedSprite from '@/components/AnimatedSprite.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
 import UpgradeMenu from '@/components/UpgradeMenu.vue'
-import {
-  type Castle,
-  type CastleBuilding,
-  fetchCastle,
-  type Resources,
-  startUpgrade,
-} from '@/services/worlds'
+import { fetchCastle, type Resources, startUpgrade } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
 const authStore = useAuthStore()
@@ -28,53 +23,28 @@ const worldId = Number(route.params.worldId)
 const territoryId = Number(route.params.territoryId)
 const imageUrl = (path: string) => `${import.meta.env.BASE_URL}images/${path}`
 
-const castle = shallowRef<Castle | null>(null)
-const errorMessage = ref('')
 const resources = shallowRef<Resources | null>(null)
-const resourcesVersion = ref(0)
-
 const hovered = ref<string | null>(null)
 const selected = ref<string | null>(null)
-const upgradeError = ref('')
-const pending = ref(false)
 
-/** When each running upgrade ends, on this device's clock. */
-let finishTimes: Record<string, number> = {}
-const now = ref(Date.now())
-let loading = false
-// After a failed load the next try waits 1, 2, 4... up to 30 seconds.
-let failures = 0
-let retryAt = 0
-
-function show(state: Castle) {
-  now.value = Date.now()
-  finishTimes = {}
-  for (const { building_type, upgrade } of state.buildings) {
-    if (upgrade && upgrade.remaining_seconds !== null) {
-      finishTimes[building_type] = now.value + upgrade.remaining_seconds * 1000
+const {
+  state: castle,
+  loadError: errorMessage,
+  upgradeError,
+  pending,
+  resourcesVersion,
+  progressOf,
+  upgrade,
+} = useBuildings({
+  fetch: () => fetchCastle(worldId, territoryId, authStore.token),
+  start: (type) => startUpgrade(worldId, territoryId, type, authStore.token),
+  onState: ({ buildings }) => {
+    for (const { building_type, level } of buildings) {
+      const sprite = buildingSprite(building_type, level)
+      if (sprite) loadHitMask(imageUrl(sprite.image))
     }
-  }
-  castle.value = state
-
-  for (const { building_type, level } of state.buildings) {
-    const sprite = buildingSprite(building_type, level)
-    if (sprite) loadHitMask(imageUrl(sprite.image))
-  }
-}
-
-async function load() {
-  loading = true
-  try {
-    show(await fetchCastle(worldId, territoryId, authStore.token))
-    failures = 0
-    retryAt = 0
-  } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
-    retryAt = Date.now() + Math.min(30_000, 1000 * 2 ** failures++)
-  } finally {
-    loading = false
-  }
-}
+  },
+})
 
 const buildings = computed(() => castle.value?.buildings ?? [])
 
@@ -84,16 +54,6 @@ const sprites = computed(() =>
     .filter((sprite): sprite is Sprite => sprite !== null)
     .map((sprite) => ({ ...sprite, url: imageUrl(sprite.image) })),
 )
-
-function progressOf(building: CastleBuilding) {
-  const finishesAt = finishTimes[building.building_type]
-  if (!building.upgrade || finishesAt === undefined) return null
-  const left = Math.max(0, finishesAt - now.value)
-  return {
-    value: Math.min(1, 1 - left / (building.upgrade.duration_seconds * 1000)),
-    secondsLeft: Math.ceil(left / 1000),
-  }
-}
 
 /** The badge of a building, or the build icon where there is none yet. */
 const markers = computed(() =>
@@ -152,36 +112,6 @@ function close() {
   selected.value = null
   hovered.value = null
 }
-
-async function upgrade() {
-  const type = selected.value
-  if (!type) return
-  pending.value = true
-  upgradeError.value = ''
-  try {
-    show(await startUpgrade(worldId, territoryId, type, authStore.token))
-  } catch (error) {
-    upgradeError.value = error instanceof Error ? error.message : String(error)
-  } finally {
-    pending.value = false
-    resourcesVersion.value++
-  }
-}
-
-const timer = window.setInterval(() => {
-  now.value = Date.now()
-  // Ask the server for the new level once an upgrade has run out.
-  if (
-    !loading &&
-    now.value >= retryAt &&
-    Object.values(finishTimes).some((time) => time <= now.value)
-  ) {
-    void load()
-  }
-}, 500)
-
-onMounted(load)
-onBeforeUnmount(() => window.clearInterval(timer))
 </script>
 
 <template>
@@ -289,7 +219,7 @@ onBeforeUnmount(() => window.clearInterval(timer))
       :pending="pending"
       :error-message="upgradeError"
       @close="close"
-      @upgrade="upgrade"
+      @upgrade="upgrade(menu.building.building_type)"
     />
   </main>
 </template>

@@ -121,7 +121,10 @@
     "buildingNotFound": "Nie znaleziono budynku",
     "upgradeInProgress": "Budowa już trwa",
     "maxLevel": "Budynek ma maksymalny poziom",
-    "notEnoughResources": "Za mało surowców"
+    "notEnoughResources": "Za mało surowców",
+    "territoryNotFound": "Nie znaleziono terytorium",
+    "wrongTerrain": "Tego budynku nie można postawić na tym terytorium",
+    "territoryTaken": "Na tym terytorium stoi już budynek"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -145,7 +148,12 @@
     "walls": "Mury",
     "forge": "Kuźnia",
     "barracks": "Koszary",
-    "well": "Studnia"
+    "well": "Studnia",
+    "sawmill": "Tartak",
+    "quarry": "Kamieniołom",
+    "farm": "Farma",
+    "iron_mine": "Kopalnia żelaza",
+    "gold_mine": "Kopalnia złota"
   },
   "upgrade": {
     "close": "Zamknij",
@@ -157,5 +165,9 @@
     "build": "Zbuduj",
     "upgrade": "Rozbuduj",
     "inProgress": "Trwa budowa"
+  },
+  "territory": {
+    "choose": "Wybierz budynek",
+    "loading": "Wczytywanie terytorium…"
   }
 }

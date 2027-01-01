@@ -9,7 +9,7 @@ services:
       BACKEND_DATABASE_URL: sqlite:////data/app.db
       BACKEND_FRONTEND_URL: ${PUBLIC_URL}
       BACKEND_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --timeout-graceful-shutdown 3"
     volumes:
       - data:/data
 

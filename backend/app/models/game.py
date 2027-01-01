@@ -13,6 +13,7 @@ from sqlalchemy.ext.mutable import MutableDict
 from sqlmodel import Field, SQLModel
 
 from app.core.security import utcnow
+from app.game.territories import Terrain
 
 
 class World(SQLModel, table=True):
@@ -62,6 +63,8 @@ class Territory(SQLModel, table=True):
     q: int
     r: int
     has_castle: bool = Field(default=False)
+    # Validated against the game config.
+    terrain: str = Field(default=Terrain.PLAIN, max_length=32, sa_column_kwargs={"server_default": Terrain.PLAIN.value})
 
 
 class Building(SQLModel, table=True):

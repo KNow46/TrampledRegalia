@@ -14,6 +14,7 @@ import {
   type TerritoryRelation,
   territoryRelation,
 } from '@/map/ownership'
+import { TILE_IMAGES } from '@/map/tiles'
 import type { Territory, WorldMap } from '@/services/worlds'
 
 const props = defineProps<{ map: WorldMap }>()
@@ -59,7 +60,8 @@ const camera = home
       y: (bounds.top + bounds.bottom) / 2,
     }
 
-const images: { empty?: ImageBitmap; castle?: ImageBitmap } = {}
+// By the keys of TILE_IMAGES.
+const images: Record<string, ImageBitmap> = {}
 let frame = 0
 let drag: {
   pointerId: number
@@ -72,9 +74,9 @@ let drag: {
 let resizeObserver: ResizeObserver | null = null
 let isUnmounted = false
 
-async function loadImage(name: string) {
+async function loadImage(path: string) {
   const image = new Image()
-  image.src = `${import.meta.env.BASE_URL}images/territories/${name}.png`
+  image.src = `${import.meta.env.BASE_URL}images/${path}`
   await image.decode()
   // Scaled down once: sharper and much cheaper than scaling the full image every frame.
   return createImageBitmap(image, {
@@ -82,6 +84,26 @@ async function loadImage(name: string) {
     resizeHeight: Math.round(HEX_HEIGHT * 2),
     resizeQuality: 'high',
   })
+}
+
+// Redraws while a progress bar is on screen.
+let progressTimer = 0
+
+function drawProgress(context: CanvasRenderingContext2D, tile: Territory) {
+  const { duration_seconds, finishes_at = 0 } = tile.construction!
+  const left = Math.max(0, finishes_at - Date.now()) / 1000
+  const done = Math.min(1, Math.max(0, 1 - left / duration_seconds))
+  const { x, y } = hexCenter(tile.q, tile.r)
+  const width = HEX_WIDTH * 0.6
+  const top = y + HEX_HEIGHT * 0.18
+
+  context.fillStyle = 'rgba(20, 14, 8, 0.85)'
+  context.fillRect(x - width / 2, top, width, 9)
+  context.fillStyle = '#e0a83a'
+  context.fillRect(x - width / 2, top, width * done, 9)
+  context.strokeStyle = '#d4a94f'
+  context.lineWidth = 1
+  context.strokeRect(x - width / 2, top, width, 9)
 }
 
 function draw() {
@@ -100,6 +122,7 @@ function draw() {
   context.translate(-left, -top)
 
   const highlighted: { tile: Territory; relation: TerritoryRelation }[] = []
+  const underConstruction: Territory[] = []
 
   forEachVisibleHex(
     { left, top, right: left + width, bottom: top + height },
@@ -108,7 +131,11 @@ function draw() {
       if (!tile) return
       const relation = territoryRelation(tile, props.map.player_id)
       if (relation) highlighted.push({ tile, relation })
-      const image = tile.has_castle ? images.castle : images.empty
+      if (tile.construction) underConstruction.push(tile)
+      const look = tile.has_castle
+        ? 'castle'
+        : (tile.building_type ?? tile.terrain)
+      const image = images[look] ?? images.plain
       if (!image) return
       const { x, y } = hexCenter(q, r)
       // One extra pixel hides the seams between neighbours.
@@ -125,6 +152,12 @@ function draw() {
   // After all tiles, so that neighbouring images do not cover the highlight.
   for (const { tile, relation } of highlighted) {
     drawHighlight(context, tile, RELATION_COLORS[relation])
+  }
+  for (const tile of underConstruction) drawProgress(context, tile)
+
+  window.clearTimeout(progressTimer)
+  if (underConstruction.length) {
+    progressTimer = window.setTimeout(requestDraw, 500)
   }
 }
 
@@ -222,20 +255,22 @@ onMounted(async () => {
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(canvas.value!)
 
-  const [empty, castle] = await Promise.all([
-    loadImage('territory_empty'),
-    loadImage('territory_with_castle'),
-  ])
-  if (isUnmounted) return
-  images.empty = empty
-  images.castle = castle
-  requestDraw()
+  await Promise.all(
+    Object.entries(TILE_IMAGES).map(async ([look, path]) => {
+      images[look] = await loadImage(path)
+    }),
+  )
+  if (!isUnmounted) requestDraw()
 })
+
+// Call after changing a tile of the map.
+defineExpose({ redraw: requestDraw })
 
 onBeforeUnmount(() => {
   isUnmounted = true
   resizeObserver?.disconnect()
   cancelAnimationFrame(frame)
+  window.clearTimeout(progressTimer)
 })
 </script>
 

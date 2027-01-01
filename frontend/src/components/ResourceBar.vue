@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, shallowRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { fetchResources, RESOURCES, type Resources } from '@/services/worlds'
@@ -32,6 +32,9 @@ async function load() {
 }
 
 onMounted(load)
+// Production adds to the amounts all the time.
+const timer = window.setInterval(load, 15_000)
+onBeforeUnmount(() => window.clearInterval(timer))
 watch(() => props.version, load)
 </script>
 

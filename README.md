@@ -16,7 +16,7 @@ cd backend
 uv sync --dev
 cp .env.example .env      # set BACKEND_SECRET_KEY: openssl rand -hex 32
 uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
+uv run uvicorn app.main:app --reload --timeout-graceful-shutdown 3   # open live streams would block a reload
 ```
 
 Frontend, on http://localhost:5173, in a second terminal:
@@ -57,7 +57,7 @@ are in `frontend/public/manifest.webmanifest`; replace the placeholder icons nex
 - New migration after changing models (in `backend/`): `uv run alembic revision --autogenerate -m "describe-change"`
 - Apply migrations: `uv run alembic upgrade head`
 - Delete all local data, keep the schema: `make clean-db`
-- Create a development world (30x30, two players, admin account): `make seed-world`. The passwords are printed once.
+- Create a development world (30x30, two players, admin account, gold territories): `make seed-world`. The passwords are printed once.
 
 ## Admin panel
 
