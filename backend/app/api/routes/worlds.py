@@ -4,9 +4,8 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.api.deps import get_current_verified_user
 from app.db.session import get_session
 from app.models import Player, Territory, User
-from app.repositories.worlds import get_internal_buildings, get_players_in_active_worlds, get_territories
+from app.repositories.worlds import get_players_in_active_worlds, get_territories
 from app.schemas.world import (
-    BuildingRead,
     CastleRead,
     ResourceRead,
     ResourcesRead,
@@ -14,6 +13,7 @@ from app.schemas.world import (
     WorldMapRead,
     WorldRead,
 )
+from app.services.buildings import read_castle_state, start_upgrade
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
 
@@ -63,6 +63,15 @@ async def read_resources(
     )
 
 
+async def _require_castle(session: AsyncSession, user: User, world_id: int, territory_id: int) -> Player:
+    """The player, if they own this castle."""
+    player = await _require_player(session, user, world_id)
+    castle = await session.get(Territory, territory_id)
+    if castle is None or castle.world_id != world_id or castle.owner_id != player.id or not castle.has_castle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Castle not found")
+    return player
+
+
 @router.get("/{world_id}/castles/{territory_id}", response_model=CastleRead)
 async def read_castle(
     world_id: int,
@@ -70,10 +79,18 @@ async def read_castle(
     current_user: User = Depends(get_current_verified_user),
     session: AsyncSession = Depends(get_session),
 ) -> CastleRead:
-    player = await _require_player(session, current_user, world_id)
-    castle = await session.get(Territory, territory_id)
-    if castle is None or castle.world_id != world_id or castle.owner_id != player.id or not castle.has_castle:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Castle not found")
+    await _require_castle(session, current_user, world_id, territory_id)
+    return await read_castle_state(session, territory_id)
 
-    buildings = await get_internal_buildings(session, territory_id)
-    return CastleRead(buildings=[BuildingRead.model_validate(building) for building in buildings])
+
+@router.post("/{world_id}/castles/{territory_id}/buildings/{building_type}/upgrade", response_model=CastleRead)
+async def upgrade_building(
+    world_id: int,
+    territory_id: int,
+    building_type: str,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> CastleRead:
+    player = await _require_castle(session, current_user, world_id, territory_id)
+    await start_upgrade(session, player.id, territory_id, building_type)
+    return await read_castle_state(session, territory_id)

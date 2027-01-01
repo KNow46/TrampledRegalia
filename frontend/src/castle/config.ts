@@ -47,6 +47,8 @@ interface BuildingGraphics {
   layer: number
   /** Where the level badge is centred, in percent of the background. */
   label: { x: number; y: number }
+  /** Where the build icon stands while there is no building. */
+  site: { x: number; y: number }
 }
 
 const FORGE_SMOKE: Rect = [570, 70, 280, 220]
@@ -110,6 +112,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     ],
     layer: 10,
     label: { x: 62, y: 72.8 },
+    site: { x: 62, y: 69 },
   },
   forge: {
     tiers: [
@@ -149,6 +152,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     ],
     layer: 20,
     label: { x: 34.5, y: 61 },
+    site: { x: 34.8, y: 57 },
   },
   barracks: {
     tiers: [
@@ -177,6 +181,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     ],
     layer: 20,
     label: { x: 60, y: 61.1 },
+    site: { x: 60.5, y: 56 },
   },
   well: {
     tiers: [
@@ -194,6 +199,7 @@ export const BUILDINGS: Record<string, BuildingGraphics> = {
     // In front of the buildings, which stand further back.
     layer: 30,
     label: { x: 47.3, y: 64.5 },
+    site: { x: 47.3, y: 60.5 },
   },
 }
 

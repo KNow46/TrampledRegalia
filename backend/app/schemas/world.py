@@ -23,11 +23,19 @@ class WorldMapRead(BaseModel):
     territories: list[TerritoryRead]
 
 
-class BuildingRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class UpgradeRead(BaseModel):
+    """The next level of a building."""
 
+    cost: dict[str, int]
+    duration_seconds: int
+    remaining_seconds: int | None  # None until it is started
+
+
+class BuildingRead(BaseModel):
     building_type: str
-    level: int
+    level: int  # 0 = not built
+    max_level: int
+    upgrade: UpgradeRead | None  # None at the maximum level
 
 
 class CastleRead(BaseModel):

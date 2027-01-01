@@ -18,8 +18,22 @@ export interface WorldMap {
   territories: Territory[]
 }
 
+export interface CastleBuilding {
+  building_type: string
+  /** 0 = not built. */
+  level: number
+  max_level: number
+  /** The next level; null at the maximum one. */
+  upgrade: {
+    cost: Partial<Record<(typeof RESOURCES)[number], number>>
+    duration_seconds: number
+    /** null until it is started. */
+    remaining_seconds: number | null
+  } | null
+}
+
 export interface Castle {
-  buildings: { building_type: string; level: number }[]
+  buildings: CastleBuilding[]
 }
 
 export const RESOURCES = ['wood', 'stone', 'food', 'iron', 'gold'] as const
@@ -37,6 +51,17 @@ export const fetchCastle = (
   territoryId: number,
   token: string | null,
 ) => apiFetch<Castle>(`/worlds/${worldId}/castles/${territoryId}`, { token })
+
+export const startUpgrade = (
+  worldId: number,
+  territoryId: number,
+  buildingType: string,
+  token: string | null,
+) =>
+  apiFetch<Castle>(
+    `/worlds/${worldId}/castles/${territoryId}/buildings/${buildingType}/upgrade`,
+    { method: 'POST', token },
+  )
 
 export const fetchWorlds = (token: string | null) =>
   apiFetch<WorldSummary[]>('/worlds', { token })

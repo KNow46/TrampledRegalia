@@ -117,7 +117,11 @@
     "userTaken": "User with this email or username already exists",
     "googleUsername": "Could not generate a unique username",
     "worldNotFound": "World not found",
-    "castleNotFound": "Castle not found"
+    "castleNotFound": "Castle not found",
+    "buildingNotFound": "Building not found",
+    "upgradeInProgress": "Upgrade already in progress",
+    "maxLevel": "Building is at the maximum level",
+    "notEnoughResources": "Not enough resources"
   },
   "map": {
     "loading": "Loading map…",
@@ -136,5 +140,22 @@
     "title": "Castle",
     "loading": "Loading castle…",
     "back": "Back to map"
+  },
+  "buildings": {
+    "walls": "Walls",
+    "forge": "Forge",
+    "barracks": "Barracks",
+    "well": "Well"
+  },
+  "upgrade": {
+    "close": "Close",
+    "notBuilt": "Not built",
+    "stats": "Stat changes",
+    "noStats": "Stats will be added later.",
+    "cost": "Cost",
+    "time": "Build time",
+    "build": "Build",
+    "upgrade": "Upgrade",
+    "inProgress": "Building"
   }
 }

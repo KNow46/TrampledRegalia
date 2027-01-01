@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onMounted, shallowRef } from 'vue'
+import { onMounted, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { fetchResources, RESOURCES, type Resources } from '@/services/worlds'
 import { useAuthStore } from '@/stores/auth'
 
-const props = defineProps<{ worldId: number }>()
+// Raise `version` to load the amounts again.
+const props = defineProps<{ worldId: number; version?: number }>()
+const emit = defineEmits<{ loaded: [resources: Resources] }>()
 const authStore = useAuthStore()
 const { locale } = useI18n()
 const resources = shallowRef<Resources | null>(null)
@@ -19,14 +21,18 @@ const format = (value: number) =>
     notation: value >= 100_000 ? 'compact' : 'standard',
   }).format(value)
 
-onMounted(async () => {
+async function load() {
   try {
     resources.value = await fetchResources(props.worldId, authStore.token)
+    emit('loaded', resources.value)
   } catch (error) {
     // The view stays usable without the bar.
     console.error(error)
   }
-})
+}
+
+onMounted(load)
+watch(() => props.version, load)
 </script>
 
 <template>

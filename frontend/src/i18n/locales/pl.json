@@ -117,7 +117,11 @@
     "userTaken": "Ten e-mail lub nazwa użytkownika są zajęte.",
     "googleUsername": "Nie udało się utworzyć nazwy użytkownika.",
     "worldNotFound": "Nie znaleziono świata",
-    "castleNotFound": "Nie znaleziono zamku"
+    "castleNotFound": "Nie znaleziono zamku",
+    "buildingNotFound": "Nie znaleziono budynku",
+    "upgradeInProgress": "Budowa już trwa",
+    "maxLevel": "Budynek ma maksymalny poziom",
+    "notEnoughResources": "Za mało surowców"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -136,5 +140,22 @@
     "title": "Zamek",
     "loading": "Wczytywanie zamku…",
     "back": "Wróć do mapy"
+  },
+  "buildings": {
+    "walls": "Mury",
+    "forge": "Kuźnia",
+    "barracks": "Koszary",
+    "well": "Studnia"
+  },
+  "upgrade": {
+    "close": "Zamknij",
+    "notBuilt": "Niezbudowane",
+    "stats": "Zmiany statystyk",
+    "noStats": "Statystyki dodamy później.",
+    "cost": "Koszt",
+    "time": "Czas budowy",
+    "build": "Zbuduj",
+    "upgrade": "Rozbuduj",
+    "inProgress": "Trwa budowa"
   }
 }

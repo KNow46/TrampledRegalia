@@ -26,5 +26,6 @@ async def test_only_owner_sees_castle_buildings(client: AsyncClient, session: As
 
     response = await client.get(url, headers=owner_headers)
 
-    assert response.json() == {"buildings": [{"building_type": "walls", "level": 7}]}
+    levels = {item["building_type"]: item["level"] for item in response.json()["buildings"]}
+    assert levels == {"walls": 7, "forge": 0, "barracks": 0, "well": 0}
     assert (await client.get(url, headers=rival_headers)).status_code == 404
