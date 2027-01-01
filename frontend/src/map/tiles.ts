@@ -1,16 +1,40 @@
-// Every image covers a whole hex. Paths are relative to public/images/.
+// Every image covers a whole hex and comes in several versions, so that the map
+// does not repeat one picture: name.webp, name_2.webp, name_3.webp...
 
-export const FIELD_BUILDING_IMAGES: Record<string, string> = {
-  sawmill: 'buildings/external/sawmill.png',
-  quarry: 'buildings/external/quarry.png',
-  farm: 'buildings/external/farm.png',
-  iron_mine: 'buildings/external/iron_mine.png',
-  gold_mine: 'buildings/external/gold_mine.png',
+interface Look {
+  /** Path relative to public/images/, without the extension. */
+  path: string
+  versions: number
 }
 
-export const TILE_IMAGES: Record<string, string> = {
-  plain: 'territories/territory_empty.png',
-  gold: 'territories/territory_with_gold.png',
-  castle: 'territories/territory_with_castle.png',
-  ...FIELD_BUILDING_IMAGES,
+/** By terrain, building type, or 'castle'. */
+const LOOKS: Record<string, Look> = {
+  plain: { path: 'territories/territory_empty', versions: 20 },
+  gold: { path: 'territories/territory_with_gold', versions: 3 },
+  castle: { path: 'territories/territory_with_castle', versions: 3 },
+  sawmill: { path: 'buildings/external/sawmill', versions: 3 },
+  quarry: { path: 'buildings/external/quarry', versions: 3 },
+  farm: { path: 'buildings/external/farm', versions: 3 },
+  iron_mine: { path: 'buildings/external/iron_mine', versions: 3 },
+  gold_mine: { path: 'buildings/external/gold_mine', versions: 3 },
+}
+
+const keyOf = (look: string, version: number) =>
+  version ? `${look}_${version + 1}` : look
+
+export const TILE_IMAGES: Record<string, string> = Object.fromEntries(
+  Object.entries(LOOKS).flatMap(([look, { path, versions }]) =>
+    Array.from({ length: versions }, (_, version) => [
+      keyOf(look, version),
+      `${keyOf(path, version)}.webp`,
+    ]),
+  ),
+)
+
+/** The key in TILE_IMAGES for a tile. Looks random, but a tile keeps its picture. */
+export function tileKey(look: string, q: number, r: number): string {
+  let hash = Math.imul(q, 374761393) ^ Math.imul(r, 668265263)
+  hash = Math.imul(hash ^ (hash >>> 13), 1274126177)
+  const versions = LOOKS[look]?.versions ?? 1
+  return keyOf(look, ((hash ^ (hash >>> 16)) >>> 0) % versions)
 }

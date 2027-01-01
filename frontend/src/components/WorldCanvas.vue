@@ -14,7 +14,7 @@ import {
   type TerritoryRelation,
   territoryRelation,
 } from '@/map/ownership'
-import { TILE_IMAGES } from '@/map/tiles'
+import { TILE_IMAGES, tileKey } from '@/map/tiles'
 import type { Territory, WorldMap } from '@/services/worlds'
 
 const props = defineProps<{ map: WorldMap }>()
@@ -74,16 +74,34 @@ let drag: {
 let resizeObserver: ResizeObserver | null = null
 let isUnmounted = false
 
+// Part of the image width cut off at every side of the hexagon. The tiles have
+// a frame painted on them; more trimming makes the line between them thinner.
+const FRAME_TRIM = 0.008
+
 async function loadImage(path: string) {
   const image = new Image()
   image.src = `${import.meta.env.BASE_URL}images/${path}`
   await image.decode()
   // Scaled down once: sharper and much cheaper than scaling the full image every frame.
-  return createImageBitmap(image, {
-    resizeWidth: HEX_WIDTH * 2,
-    resizeHeight: Math.round(HEX_HEIGHT * 2),
-    resizeQuality: 'high',
-  })
+  const width = HEX_WIDTH * 2
+  const height = Math.round(HEX_HEIGHT * 2)
+  const tile = new OffscreenCanvas(width, height)
+  const context = tile.getContext('2d')!
+  context.beginPath()
+  context.moveTo(width / 2, 0)
+  context.lineTo(width, height / 4)
+  context.lineTo(width, (height * 3) / 4)
+  context.lineTo(width / 2, height)
+  context.lineTo(0, (height * 3) / 4)
+  context.lineTo(0, height / 4)
+  context.closePath()
+  context.clip()
+  // Drawn a bit too large, so that the outer part of the frame falls outside.
+  const x = width * FRAME_TRIM
+  const y = height * FRAME_TRIM
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, -x, -y, width + 2 * x, height + 2 * y)
+  return tile.transferToImageBitmap()
 }
 
 // Redraws while a progress bar is on screen.
@@ -135,7 +153,8 @@ function draw() {
       const look = tile.has_castle
         ? 'castle'
         : (tile.building_type ?? tile.terrain)
-      const image = images[look] ?? images.plain
+      const image =
+        images[tileKey(look, q, r)] ?? images[tileKey('plain', q, r)]
       if (!image) return
       const { x, y } = hexCenter(q, r)
       // One extra pixel hides the seams between neighbours.

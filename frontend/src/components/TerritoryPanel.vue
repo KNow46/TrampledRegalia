@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 
 import { useBuildings } from '@/castle/useBuildings'
 import UpgradeMenu from '@/components/UpgradeMenu.vue'
-import { FIELD_BUILDING_IMAGES } from '@/map/tiles'
+import { TILE_IMAGES, tileKey } from '@/map/tiles'
 import {
   type CastleBuilding,
   fetchTerritory,
@@ -15,6 +15,9 @@ import { useAuthStore } from '@/stores/auth'
 const props = defineProps<{
   worldId: number
   territoryId: number
+  /** Position of the territory, which picks the version of its pictures. */
+  q: number
+  r: number
   resources: Resources | null
 }>()
 const emit = defineEmits<{
@@ -25,8 +28,9 @@ const emit = defineEmits<{
 }>()
 const authStore = useAuthStore()
 
+// The same picture as the map will show.
 const imageUrl = (type: string) =>
-  `${import.meta.env.BASE_URL}images/${FIELD_BUILDING_IMAGES[type]}`
+  `${import.meta.env.BASE_URL}images/${TILE_IMAGES[tileKey(type, props.q, props.r)]}`
 
 const selected = shallowRef<string | null>(null)
 const closeButton = ref<HTMLButtonElement | null>(null)

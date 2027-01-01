@@ -178,6 +178,8 @@ onBeforeUnmount(() => {
       :key="territory.id"
       :world-id="worldId"
       :territory-id="territory.id"
+      :q="territory.q"
+      :r="territory.r"
       :resources="resources"
       @close="territory = null"
       @changed="onBuildingChanged"
