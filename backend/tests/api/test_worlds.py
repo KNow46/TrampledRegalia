@@ -36,6 +36,7 @@ async def test_player_sees_own_world_and_others_do_not(client: AsyncClient, sess
     assert worlds.json() == [{"id": world.id, "nickname": "member"}]
     assert world_map.json() == {
         "player_id": player.id,
+        "players": {str(player.id): "member"},
         "territories": [
             {
                 "id": territory.id,

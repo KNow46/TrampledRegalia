@@ -8,6 +8,7 @@ import {
   RELATION_ARMY_COLORS,
   spotKey,
 } from '@/map/armies'
+import { drawBorder, findKingdoms, type Kingdom } from '@/map/borders'
 import {
   forEachVisibleHex,
   HEX_HEIGHT,
@@ -71,6 +72,10 @@ for (const tile of props.map.territories) {
   bounds.right = Math.max(bounds.right, x)
   bounds.bottom = Math.max(bounds.bottom, y)
 }
+
+const tileAt = (q: number, r: number) => territories.get(key(q, r))
+// Found again only after the tiles change.
+let kingdoms: Kingdom[] | null = null
 
 // Start on the player's castle.
 const home = props.map.territories.find(
@@ -368,6 +373,11 @@ function draw() {
   for (const { tile, color } of highlighted) {
     drawHighlight(context, tile, color)
   }
+  // After all tints, so that none of them covers a neighbour's border.
+  for (const { tile, color } of highlighted) {
+    drawBorder(context, tile, tileAt, color)
+  }
+  drawNames(context)
   for (const tile of underConstruction) drawProgress(context, tile)
   const selected = props.armies.find(({ id }) => id === props.selectedArmyId)
   if (selected?.own) drawRoute(context, selected)
@@ -377,6 +387,28 @@ function draw() {
   const marching = props.armies.some((army) => army.arrives_in !== null)
   if (marching || underConstruction.length) {
     progressTimer = window.setTimeout(requestDraw, marching ? 40 : 500)
+  }
+}
+
+/** The owner's nickname over every piece of their land. */
+function drawNames(context: CanvasRenderingContext2D) {
+  kingdoms ??= findKingdoms(territories.values(), tileAt)
+  context.font = 'bold 12px sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  for (const { ownerId, tile } of kingdoms) {
+    const name = props.map.players[ownerId]
+    if (!name) continue
+    const relation = relationTo(ownerId, props.map.player_id, props.relations)
+    const { x, y } = hexCenter(tile.q, tile.r)
+    const top = y - HEX_HEIGHT * 0.34
+    const width = context.measureText(name).width + 10
+    context.fillStyle = 'rgba(20, 14, 8, 0.75)'
+    context.fillRect(x - width / 2, top - 8, width, 16)
+    context.fillStyle = `rgb(${RELATION_COLORS[relation]})`
+    context.fillRect(x - width / 2, top + 8, width, 2)
+    context.fillStyle = '#fff'
+    context.fillText(name, x, top)
   }
 }
 
@@ -529,7 +561,12 @@ onMounted(async () => {
 })
 
 // Call after changing a tile of the map.
-defineExpose({ redraw: requestDraw })
+defineExpose({
+  redraw() {
+    kingdoms = null
+    requestDraw()
+  },
+})
 
 onBeforeUnmount(() => {
   isUnmounted = true

@@ -16,6 +16,11 @@ async def get_players_in_active_worlds(session: AsyncSession, user_id: int) -> l
     return list((await session.exec(query)).all())
 
 
+async def get_world_nicknames(session: AsyncSession, world_id: int) -> dict[int, str]:
+    query = select(Player.id, Player.nickname).where(col(Player.world_id) == world_id)
+    return dict((await session.exec(query)).all())
+
+
 async def get_territories(session: AsyncSession, world_id: int) -> list[Territory]:
     query = select(Territory).where(col(Territory.world_id) == world_id)
     return list((await session.exec(query)).all())

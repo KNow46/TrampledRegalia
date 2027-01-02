@@ -9,7 +9,12 @@ from app.core.security import utcnow
 from app.db.session import get_session
 from app.game.buildings import upgrade_seconds
 from app.models import Building, Player, Territory, User
-from app.repositories.worlds import get_field_buildings, get_players_in_active_worlds, get_territories
+from app.repositories.worlds import (
+    get_field_buildings,
+    get_players_in_active_worlds,
+    get_territories,
+    get_world_nicknames,
+)
 from app.schemas.army import ArmiesRead, ArmyRead, MoveRequest, RecruitRequest, SplitRequest
 from app.schemas.events import ConstructionStarted
 from app.schemas.relations import DeclareRequest, RelationsRead
@@ -79,6 +84,7 @@ async def read_world_map(
     buildings = await get_field_buildings(session, world_id)
     return WorldMapRead(
         player_id=player.id,
+        players=await get_world_nicknames(session, world_id),
         territories=[_territory_read(territory, buildings.get(territory.id), player.id) for territory in territories],
     )
 

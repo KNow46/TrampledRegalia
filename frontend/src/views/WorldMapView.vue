@@ -261,7 +261,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', closeOnEscape))
 /** Takes over what changed on the server since the map was loaded. */
 async function refreshMap() {
   try {
-    const { territories } = await fetchWorldMap(worldId, authStore.token)
+    const { territories, players } = await fetchWorldMap(
+      worldId,
+      authStore.token,
+    )
+    if (map.value) map.value.players = players
     const tiles = new Map(map.value?.territories.map((tile) => [tile.id, tile]))
     for (const tile of territories) {
       // The canvas keeps these objects, so they are changed, not replaced.

@@ -31,6 +31,7 @@ class TerritoryRead(BaseModel):
 
 class WorldMapRead(BaseModel):
     player_id: int
+    players: dict[int, str]  # id -> nickname, of everybody in the world
     territories: list[TerritoryRead]
 
 

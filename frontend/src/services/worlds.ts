@@ -29,6 +29,8 @@ export interface Territory {
 
 export interface WorldMap {
   player_id: number
+  /** Nicknames by player id. */
+  players: Record<number, string>
   territories: Territory[]
 }
 
