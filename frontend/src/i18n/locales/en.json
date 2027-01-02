@@ -265,20 +265,38 @@
     "back": "Back to the list",
     "empty": "You have no battle reports yet.",
     "round": "Round {number}",
-    "attacking": "Attacking ranges:",
     "noAttacks": "Nobody could attack.",
-    "damage": "damage: {damage}",
     "loses": "{name} loses {units}",
-    "brought": "Brought: {units}",
-    "left": "Survived: {units}",
-    "nobody": "nobody",
     "outcome": {
       "victory": "Victory",
       "defeat": "Defeat",
+      "draw": "Draw",
       "undecided": "Undecided"
     },
     "arrives": "{name} joins the battle: {units}",
     "ownSide": "Your side",
-    "otherSide": "Opponents"
+    "otherSide": "Opponents",
+    "watch": "Watch the battle",
+    "versus": "against {names}",
+    "rounds": "rounds: {number}",
+    "lost": "lost {lost} of {total}",
+    "noLosses": "no losses",
+    "legend": "survived / brought",
+    "details": "Details",
+    "hideDetails": "Hide details",
+    "damageDealt": "Damage dealt (bonus in brackets):"
+  },
+  "replay": {
+    "title": "Battle replay",
+    "round": "Round {number} of {total}",
+    "play": "Play",
+    "pause": "Pause",
+    "again": "Watch again",
+    "skip": "Skip",
+    "stages": {
+      "0": "Siege bombardment",
+      "1": "Archers in position",
+      "2": "Hand-to-hand combat"
+    }
   }
 }

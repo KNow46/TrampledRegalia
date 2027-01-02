@@ -6,3 +6,7 @@ export function formatDuration(seconds: number): string {
   const rest = pad(seconds % 60)
   return hours ? `${hours}:${pad(minutes)}:${rest}` : `${minutes}:${rest}`
 }
+
+/** The server's times are UTC without saying so. */
+export const serverDate = (value: string) =>
+  new Date(/[Z+]/.test(value) ? value : `${value}Z`)

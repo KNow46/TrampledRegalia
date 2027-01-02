@@ -111,6 +111,23 @@ async def test_no_battle(client: AsyncClient, session: AsyncSession, options: di
 
 
 @pytest.mark.asyncio
+async def test_a_draw_when_both_armies_die(client: AsyncClient, session: AsyncSession) -> None:
+    url, anna, bob, _ = await _world(session)
+    # Equal armies: they deal the same damage at once.
+    for army in (await session.exec(select(Army))).all():
+        army.units = {"swordsman": 1}
+    await session.commit()
+    await run_battles(session)
+
+    for _ in range(12):
+        await _next_round(session)
+
+    for headers in (anna, bob):
+        [summary] = (await client.get(f"{url}/reports", headers=headers)).json()["reports"]
+        assert summary["outcome"] == "draw"
+
+
+@pytest.mark.asyncio
 async def test_truce_ends_the_battle(client: AsyncClient, session: AsyncSession) -> None:
     url, anna, _, _ = await _world(session)
     await run_battles(session)

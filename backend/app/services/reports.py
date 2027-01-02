@@ -39,9 +39,12 @@ def _summary(battle: Battle, seen: bool, player_id: int, nicknames: dict[int, st
     sides = _sides(battle.log)
     survivors = sides[player_id][1]
     allies = _allies(battle.log, player_id)
-    if not survivors:
+    enemies_left = any(left for other, (_, left) in sides.items() if other not in allies)
+    if not enemies_left and not any(left for _, left in sides.values()):
+        outcome = Outcome.DRAW
+    elif not survivors:
         outcome = Outcome.DEFEAT
-    elif not any(left for other, (_, left) in sides.items() if other not in allies):
+    elif not enemies_left:
         outcome = Outcome.VICTORY
     else:
         outcome = Outcome.UNDECIDED
@@ -51,7 +54,7 @@ def _summary(battle: Battle, seen: bool, player_id: int, nicknames: dict[int, st
         q=battle.q,
         r=battle.r,
         # A player may be gone from the world by now.
-        players=[nicknames.get(other, "?") for other in sides if other != player_id],
+        players=[nicknames.get(other, "?") for other in sides if other not in allies],
         outcome=outcome,
         seen=seen,
     )

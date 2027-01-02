@@ -265,20 +265,38 @@
     "back": "Wróć do listy",
     "empty": "Nie masz jeszcze raportów z bitew.",
     "round": "Runda {number}",
-    "attacking": "Atakują zasięgi:",
     "noAttacks": "Nikt nie mógł zaatakować.",
-    "damage": "obrażenia: {damage}",
     "loses": "{name} traci {units}",
-    "brought": "Do bitwy: {units}",
-    "left": "Ocalali: {units}",
-    "nobody": "nikt",
     "outcome": {
       "victory": "Zwycięstwo",
       "defeat": "Porażka",
+      "draw": "Remis",
       "undecided": "Nierozstrzygnięta"
     },
     "arrives": "Do bitwy dołącza {name}: {units}",
     "ownSide": "Twoja strona",
-    "otherSide": "Przeciwnicy"
+    "otherSide": "Przeciwnicy",
+    "watch": "Obejrzyj bitwę",
+    "versus": "przeciwko: {names}",
+    "rounds": "rundy: {number}",
+    "lost": "straty: {lost} z {total}",
+    "noLosses": "bez strat",
+    "legend": "ocalali / do bitwy",
+    "details": "Szczegóły",
+    "hideDetails": "Ukryj szczegóły",
+    "damageDealt": "Zadane obrażenia (w nawiasie bonus):"
+  },
+  "replay": {
+    "title": "Przebieg bitwy",
+    "round": "Runda {number} z {total}",
+    "play": "Odtwórz",
+    "pause": "Pauza",
+    "again": "Od początku",
+    "skip": "Pomiń",
+    "stages": {
+      "0": "Ostrzał machin",
+      "1": "Łucznicy na pozycjach",
+      "2": "Walka wręcz"
+    }
   }
 }

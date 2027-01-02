@@ -2,11 +2,13 @@
 import { shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import ReportView from '@/components/ReportView.vue'
 import {
   fetchReport,
   type Report,
   type ReportSummary,
 } from '@/services/reports'
+import { serverDate } from '@/services/time'
 import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{ worldId: number; reports: ReportSummary[] }>()
@@ -16,7 +18,7 @@ const emit = defineEmits<{
   close: []
 }>()
 const authStore = useAuthStore()
-const { t, locale } = useI18n()
+const { locale } = useI18n()
 
 const report = shallowRef<Report | null>(null)
 const errorMessage = shallowRef('')
@@ -31,22 +33,7 @@ async function open(id: number) {
   }
 }
 
-const date = (value: string) =>
-  // The server's times are UTC without saying so.
-  new Date(/[Z+]/.test(value) ? value : `${value}Z`).toLocaleString(
-    locale.value,
-  )
-
-const name = (playerId: number) =>
-  report.value?.sides.find((side) => side.player_id === playerId)?.nickname
-
-const unitList = (units: Record<string, number>) =>
-  Object.entries(units)
-    .map(([unitType, amount]) => `${amount}× ${t(`units.${unitType}`)}`)
-    .join(', ') || t('reports.nobody')
-
-const percent = (bonus: number) =>
-  bonus ? ` (${bonus > 0 ? '+' : ''}${bonus}%)` : ''
+const date = (value: string) => serverDate(value).toLocaleString(locale.value)
 </script>
 
 <template>
@@ -63,73 +50,10 @@ const percent = (bonus: number) =>
     <p v-if="errorMessage" class="alert error">{{ errorMessage }}</p>
 
     <template v-if="report">
-      <button type="button" class="button ghost" @click="report = null">
-        {{ $t('reports.back') }}
+      <button type="button" class="back" @click="report = null">
+        ← {{ $t('reports.back') }}
       </button>
-      <h3>
-        {{ $t(`reports.outcome.${report.outcome}`) }} ·
-        {{ date(report.finished_at) }}
-      </h3>
-      <template v-for="ally in [true, false]" :key="String(ally)">
-        <h3>{{ $t(ally ? 'reports.ownSide' : 'reports.otherSide') }}</h3>
-        <ul>
-          <li
-            v-for="side in report.sides.filter((item) => item.ally === ally)"
-            :key="side.player_id"
-          >
-            <strong>{{ side.nickname }}</strong>
-            <div>
-              {{ $t('reports.brought', { units: unitList(side.units) }) }}
-            </div>
-            <div>
-              {{ $t('reports.left', { units: unitList(side.survivors) }) }}
-            </div>
-          </li>
-        </ul>
-      </template>
-
-      <template v-for="round in report.rounds" :key="round.number">
-        <h3>{{ $t('reports.round', { number: round.number }) }}</h3>
-        <p
-          v-for="(arrival, index) in round.arrivals"
-          :key="index"
-          class="arrival"
-        >
-          {{
-            $t('reports.arrives', {
-              name: name(arrival.player_id),
-              units: unitList(arrival.units),
-            })
-          }}
-        </p>
-        <p class="note">
-          {{ $t('reports.attacking') }}
-          {{ round.ranges.map((range) => $t(`ranges.${range}`)).join(', ') }}
-        </p>
-        <p v-if="!round.attacks.length" class="note">
-          {{ $t('reports.noAttacks') }}
-        </p>
-        <ul>
-          <li v-for="(attack, index) in round.attacks" :key="index">
-            {{ name(attack.player_id) }}: {{ attack.count }}×
-            {{ $t(`units.${attack.unit_type}`) }} →
-            {{ name(attack.target_id) }}:
-            {{ $t(`units.${attack.target_type}`) }},
-            {{ $t('reports.damage', { damage: attack.damage })
-            }}{{ percent(attack.bonus) }}
-          </li>
-        </ul>
-        <ul class="losses">
-          <li v-for="(loss, index) in round.losses" :key="index">
-            {{
-              $t('reports.loses', {
-                name: name(loss.player_id),
-                units: `${loss.amount}× ${$t(`units.${loss.unit_type}`)}`,
-              })
-            }}
-          </li>
-        </ul>
-      </template>
+      <ReportView :key="report.id" :report="report" />
     </template>
 
     <p v-else-if="!reports.length" class="note">{{ $t('reports.empty') }}</p>
@@ -138,12 +62,16 @@ const percent = (bonus: number) =>
         <button
           type="button"
           class="entry"
-          :class="{ unseen: !item.seen }"
+          :class="[item.outcome, { unseen: !item.seen }]"
           @click="open(item.id)"
         >
-          {{ $t(`reports.outcome.${item.outcome}`) }} ·
-          {{ item.players.join(', ') }}
-          <small class="note">{{ date(item.finished_at) }}</small>
+          <span class="line">
+            <strong>{{ $t(`reports.outcome.${item.outcome}`) }}</strong>
+            <small class="note">{{ date(item.finished_at) }}</small>
+          </span>
+          <span>
+            {{ $t('reports.versus', { names: item.players.join(', ') }) }}
+          </span>
         </button>
       </li>
     </ul>
@@ -163,19 +91,10 @@ const percent = (bonus: number) =>
   border-radius: 12px;
 }
 
-h2,
-h3 {
+h2 {
   font-family: var(--font-display);
   color: var(--color-heading);
-}
-
-h2 {
   font-size: 1.2rem;
-}
-
-h3 {
-  margin-top: 12px;
-  font-size: 1rem;
 }
 
 .close {
@@ -188,24 +107,22 @@ h3 {
   font-size: 1.1rem;
 }
 
+.back {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: var(--color-gold);
+  cursor: var(--cursor-pointer);
+}
+
 ul {
-  margin: 4px 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
 }
 
 li {
-  margin-block: 4px;
-  font-size: 0.9rem;
-}
-
-.arrival {
-  color: var(--color-heading);
-  font-weight: 700;
-}
-
-.losses {
-  color: #ff9d85;
+  margin-block: 6px;
 }
 
 .entry {
@@ -214,17 +131,39 @@ li {
   width: 100%;
   padding: 6px 10px;
   border: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-muted);
   border-radius: 8px;
-  background: none;
+  background: rgb(0 0 0 / 22%);
   color: var(--color-text);
+  cursor: var(--cursor-pointer);
   font: inherit;
   text-align: left;
 }
 
-.entry.unseen {
-  border-color: var(--color-gold);
+.entry:hover {
   background: var(--color-wood-light);
-  font-weight: 700;
+}
+
+.entry.victory {
+  border-left-color: #ffd45c;
+}
+
+.entry.defeat {
+  border-left-color: #c9453a;
+}
+
+.entry.unseen {
+  border-top-color: var(--color-gold);
+  border-right-color: var(--color-gold);
+  border-bottom-color: var(--color-gold);
+  background: var(--color-wood-light);
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .note {

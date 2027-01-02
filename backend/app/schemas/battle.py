@@ -8,7 +8,8 @@ class Outcome(StrEnum):
     """For the viewing player."""
 
     VICTORY = "victory"  # has units left and the other side lost everything
-    DEFEAT = "defeat"  # lost everything
+    DEFEAT = "defeat"  # lost everything, and the other side did not
+    DRAW = "draw"  # both sides lost everything
     UNDECIDED = "undecided"  # ended without that, e.g. by a truce
 
 
@@ -17,7 +18,7 @@ class ReportSummary(BaseModel):
     finished_at: datetime
     q: int
     r: int
-    players: list[str]  # nicknames of the other ones
+    players: list[str]  # nicknames of the enemies
     outcome: Outcome
     seen: bool
 

@@ -1,13 +1,13 @@
 import { apiFetch } from '@/services/api'
 
-export type Outcome = 'victory' | 'defeat' | 'undecided'
+export type Outcome = 'victory' | 'defeat' | 'draw' | 'undecided'
 
 export interface ReportSummary {
   id: number
   finished_at: string
   q: number
   r: number
-  /** Nicknames of the other ones. */
+  /** Nicknames of the enemies. */
   players: string[]
   outcome: Outcome
   seen: boolean
