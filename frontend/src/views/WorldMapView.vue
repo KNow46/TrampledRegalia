@@ -11,6 +11,7 @@ import { RouterLink, useRoute } from 'vue-router'
 
 import ArmyPanel from '@/components/ArmyPanel.vue'
 import RelationsPanel from '@/components/RelationsPanel.vue'
+import ReportsPanel from '@/components/ReportsPanel.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
 import TerritoryPanel from '@/components/TerritoryPanel.vue'
 import WorldCanvas from '@/components/WorldCanvas.vue'
@@ -30,6 +31,7 @@ import {
   type Stance,
   withdrawRelation,
 } from '@/services/relations'
+import { fetchReports, type ReportSummary } from '@/services/reports'
 import { watchWorld } from '@/services/worldEvents'
 import {
   type CastleBuilding,
@@ -204,6 +206,37 @@ const declare = (nickname: string, stance: Stance) =>
 const withdraw = (playerId: number) =>
   changeRelation(() => withdrawRelation(worldId, playerId, authStore.token))
 
+const reports = shallowRef<ReportSummary[]>([])
+const showReports = ref(false)
+const unseenReports = computed(
+  () => reports.value.filter((report) => !report.seen).length,
+)
+
+async function refreshReports() {
+  try {
+    reports.value = await fetchReports(worldId, authStore.token)
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+// Both panels open in the same place.
+function toggleReports() {
+  showReports.value = !showReports.value
+  showRelations.value = false
+}
+
+function toggleRelations() {
+  showRelations.value = !showRelations.value
+  showReports.value = false
+}
+
+function markSeen(id: number) {
+  reports.value = reports.value.map((report) =>
+    report.id === id ? { ...report, seen: true } : report,
+  )
+}
+
 // The territory whose buildings are shown.
 const territory = shallowRef<Territory | null>(null)
 const canvas = useTemplateRef('canvas')
@@ -252,6 +285,7 @@ function closeOnEscape(event: KeyboardEvent) {
   if (ordering.value) ordering.value = false
   else if (menu.value) menu.value = null
   else if (showRelations.value) showRelations.value = false
+  else if (showReports.value) showReports.value = false
   else selectArmy(null)
 }
 
@@ -297,10 +331,16 @@ onMounted(async () => {
       void refreshMap()
       void refreshArmies()
       void refreshRelations()
+      void refreshReports()
     },
     on: {
       armies_changed: () => void refreshArmies(),
       relations_changed: () => void refreshRelations(),
+      battle_ended: () => {
+        void refreshReports()
+        // Fewer units eat less.
+        resourcesVersion.value++
+      },
       territory_changed: ({ territory_id, building_type }) =>
         updateTile(territory_id, { building_type, construction: null }),
       construction_started: (event) =>
@@ -381,14 +421,33 @@ onBeforeUnmount(() => {
       @close="selectArmy(null)"
     />
 
-    <button
-      type="button"
-      class="button ghost map-relations"
-      :aria-expanded="showRelations"
-      @click="showRelations = !showRelations"
-    >
-      {{ $t('relations.title') }}
-    </button>
+    <div class="map-tools">
+      <button
+        type="button"
+        class="button ghost"
+        :aria-expanded="showRelations"
+        @click="toggleRelations"
+      >
+        {{ $t('relations.title') }}
+      </button>
+      <button
+        type="button"
+        class="button ghost"
+        :class="{ unseen: unseenReports }"
+        :aria-expanded="showReports"
+        @click="toggleReports"
+      >
+        {{ $t('reports.title') }}
+        <template v-if="unseenReports">({{ unseenReports }})</template>
+      </button>
+    </div>
+    <ReportsPanel
+      v-if="showReports"
+      :world-id="worldId"
+      :reports="reports"
+      @seen="markSeen"
+      @close="showReports = false"
+    />
     <RelationsPanel
       v-if="showRelations"
       :relations="relationList"
@@ -460,11 +519,20 @@ onBeforeUnmount(() => {
 }
 
 /* z-index above the darkened edges and level with the other controls. */
-.map-relations {
+.map-tools {
   position: absolute;
   z-index: 1;
   top: 12px;
   right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.map-tools .unseen {
+  border-color: var(--color-gold);
+  color: var(--color-heading);
 }
 
 /* Darkened edges draw the eye to the middle of the map. */

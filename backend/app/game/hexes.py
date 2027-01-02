@@ -2,6 +2,7 @@
 
 from collections import deque
 from collections.abc import Collection
+from math import sqrt
 
 Hex = tuple[int, int]
 
@@ -11,6 +12,13 @@ NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1))
 def distance(a: Hex, b: Hex) -> int:
     dq, dr = a[0] - b[0], a[1] - b[1]
     return max(abs(dq), abs(dr), abs(dq + dr))
+
+
+def plane_position(start: Hex, end: Hex, progress: float) -> tuple[float, float]:
+    """A point between two hexes, on a plane where neighbouring hexes are 1 apart."""
+    q = start[0] + (end[0] - start[0]) * progress
+    r = start[1] + (end[1] - start[1]) * progress
+    return q + r / 2, r * sqrt(3) / 2
 
 
 def find_path(start: Hex, goal: Hex, hexes: Collection[Hex]) -> list[Hex] | None:

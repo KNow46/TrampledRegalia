@@ -136,7 +136,9 @@
     "notEnoughUnits": "Za mało jednostek",
     "unitStays": "Przynajmniej jedna jednostka musi zostać",
     "playerNotFound": "Nie znaleziono gracza",
-    "thatIsYou": "To Twój nick"
+    "thatIsYou": "To Twój nick",
+    "armyFighting": "Armia walczy",
+    "reportNotFound": "Nie znaleziono raportu"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -234,7 +236,8 @@
     "chooseTarget": "Kliknij cel na mapie (albo prawym przyciskiem).",
     "owner": "Gracz: {name}",
     "size": "jednostek: {count}",
-    "onTheMarch": "W marszu"
+    "onTheMarch": "W marszu",
+    "fighting": "W walce"
   },
   "relations": {
     "title": "Stosunki",
@@ -256,5 +259,26 @@
       "neutral": "neutralny",
       "enemy": "wróg"
     }
+  },
+  "reports": {
+    "title": "Raporty",
+    "back": "Wróć do listy",
+    "empty": "Nie masz jeszcze raportów z bitew.",
+    "round": "Runda {number}",
+    "attacking": "Atakują zasięgi:",
+    "noAttacks": "Nikt nie mógł zaatakować.",
+    "damage": "obrażenia: {damage}",
+    "loses": "{name} traci {units}",
+    "brought": "Do bitwy: {units}",
+    "left": "Ocalali: {units}",
+    "nobody": "nikt",
+    "outcome": {
+      "victory": "Zwycięstwo",
+      "defeat": "Porażka",
+      "undecided": "Nierozstrzygnięta"
+    },
+    "arrives": "Do bitwy dołącza {name}: {units}",
+    "ownSide": "Twoja strona",
+    "otherSide": "Przeciwnicy"
   }
 }

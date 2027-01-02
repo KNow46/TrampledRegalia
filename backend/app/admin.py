@@ -12,7 +12,18 @@ from starlette.requests import Request
 
 from app.core.config import settings
 from app.core.security import verify_password
-from app.models import Army, ArmyPathStep, Building, Player, PlayerRelation, RecruitmentOrder, Territory, User, World
+from app.models import (
+    Army,
+    ArmyPathStep,
+    Battle,
+    Building,
+    Player,
+    PlayerRelation,
+    RecruitmentOrder,
+    Territory,
+    User,
+    World,
+)
 from app.repositories.users import get_user_by_email, get_user_by_google_sub
 from app.schemas.auth import normalize_email
 from app.services.auth import verify_google_id_token
@@ -161,7 +172,14 @@ class ArmyAdmin(GameModelView, model=Army):
         Army.target_progress,
         Army.departed_at,
         Army.arrives_at,
+        Army.battle_id,
     ]
+
+
+class BattleAdmin(GameModelView, model=Battle):
+    column_list = [Battle.id, Battle.world_id, Battle.q, Battle.r, Battle.round, Battle.next_round_at]
+    form_columns = [Battle.next_round_at, Battle.finished_at]
+    can_create = False
 
 
 class ArmyPathStepAdmin(GameModelView, model=ArmyPathStep):
@@ -201,6 +219,7 @@ def setup_admin(app: FastAPI, engine: AsyncEngine) -> None:
         TerritoryAdmin,
         BuildingAdmin,
         ArmyAdmin,
+        BattleAdmin,
         ArmyPathStepAdmin,
         RecruitmentOrderAdmin,
     ):

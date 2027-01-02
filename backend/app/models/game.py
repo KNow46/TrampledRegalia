@@ -110,6 +110,31 @@ class Building(SQLModel, table=True):
     upgrade_finishes_at: datetime | None = Field(default=None, index=True)  # new: upgrades take time
 
 
+class Battle(SQLModel, table=True):
+    """A fight between armies, and afterwards its report."""
+
+    __tablename__ = "battles"
+
+    id: int | None = Field(default=None, primary_key=True)
+    world_id: int = Field(foreign_key="worlds.id", ondelete="CASCADE", index=True)
+    q: int  # where it started
+    r: int
+    round: int = Field(default=0)  # rounds fought
+    started_at: datetime = Field(default_factory=utcnow)
+    next_round_at: datetime | None = Field(default=None, index=True)  # NULL once it is over
+    finished_at: datetime | None = Field(default=None)
+    # {"armies": [...], "rounds": [...]}, see services/battle.py. Replace it, do not change it in place.
+    log: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+
+
+class BattleParticipant(SQLModel, table=True):
+    __tablename__ = "battle_participants"
+
+    battle_id: int = Field(foreign_key="battles.id", ondelete="CASCADE", primary_key=True)
+    player_id: int = Field(foreign_key="players.id", ondelete="CASCADE", primary_key=True, index=True)
+    seen: bool = Field(default=False)  # whether the report was opened
+
+
 class Army(SQLModel, table=True):
     """Standing: next_territory_id is NULL.
     Moving: next_territory_id and arrives_at are set.
@@ -137,6 +162,13 @@ class Army(SQLModel, table=True):
     target_progress: float = Field(default=1)
     departed_at: datetime | None = Field(default=None)
     arrives_at: datetime | None = Field(default=None, index=True)
+
+    # Set while it fights; such an army takes no orders.
+    battle_id: int | None = Field(default=None, foreign_key="battles.id", ondelete="SET NULL", index=True)
+    # Unit type -> damage short of a death, kept between the rounds of a battle.
+    wounds: dict[str, float] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False, server_default=text("'{}'"))
+    )
 
 
 @event.listens_for(Army, "before_insert")

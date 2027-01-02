@@ -103,6 +103,7 @@ const ARMY_COLORS: Record<ArmyColor, string> = {
   neutral: '#6f6a62',
 }
 const DOT_RADIUS = { normal: 4, highlighted: 6.5 }
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 // Under the pointer.
 let hoveredArmyId: number | null = null
 const armyImages: Partial<Record<ArmyColor, HTMLImageElement>> = {}
@@ -231,6 +232,8 @@ function drawArmies(context: CanvasRenderingContext2D) {
   }
 
   tokens = []
+  // Where armies fight, by position.
+  const fights = new Map<string, { x: number; y: number }>()
   // The player's own last, on top.
   const groups = [...spots.values()].sort(
     (a, b) => Number(a[0]!.own) - Number(b[0]!.own),
@@ -249,9 +252,21 @@ function drawArmies(context: CanvasRenderingContext2D) {
       ]
     const image = armyImages[color]
     if (!position || !image) continue
-    const x = position.x + (shown.own ? TOKEN.x : -TOKEN.x)
+    const fighting = group.some((army) => army.fighting)
+    if (fighting) {
+      const spot = `${Math.round(position.x)},${Math.round(position.y)}`
+      fights.set(spot, position)
+    }
+    // Lunging at the enemy, who is on the other side.
+    const lunge =
+      fighting && !reducedMotion.matches
+        ? Math.max(0, Math.sin(now / 130)) * 8 * (shown.own ? -1 : 1)
+        : 0
+    const x = position.x + (shown.own ? TOKEN.x : -TOKEN.x) + lunge
     const tokenY = position.y + TOKEN.y
-    const place = `${Math.round(x)},${Math.round(tokenY)}`
+    // By where the army is, not the token: a lunging token passing by another
+    // one would otherwise be taken for stacked on it, and jump up for a moment.
+    const place = `${shown.own}:${Math.round(position.x)},${Math.round(position.y)}`
     const below = taken.get(place) ?? 0
     taken.set(place, below + 1)
     const y = tokenY - below * 20
@@ -290,6 +305,39 @@ function drawArmies(context: CanvasRenderingContext2D) {
     tokens.push({ x, y, armyId: shown.id })
   }
   drawDots(context, dots)
+  for (const position of fights.values()) drawClash(context, position, now)
+}
+
+/** Crossed swords with flashing sparks over a battle. */
+function drawClash(
+  context: CanvasRenderingContext2D,
+  { x, y }: { x: number; y: number },
+  now: number,
+) {
+  const beat = reducedMotion.matches ? 0.5 : (now % 600) / 600
+  const top = y - 22
+
+  context.save()
+  context.translate(x, top)
+  context.strokeStyle = `rgba(255, 212, 92, ${1 - beat})`
+  context.lineWidth = 3
+  context.beginPath()
+  for (let ray = 0; ray < 8; ray++) {
+    const angle = (ray * Math.PI) / 4
+    const from = 12 + beat * 8
+    context.moveTo(Math.cos(angle) * from, Math.sin(angle) * from)
+    context.lineTo(Math.cos(angle) * (from + 7), Math.sin(angle) * (from + 7))
+  }
+  context.stroke()
+  context.scale(1 + 0.2 * (1 - beat), 1 + 0.2 * (1 - beat))
+  context.font = '22px sans-serif'
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
+  context.shadowColor = '#000'
+  context.shadowBlur = 5
+  context.fillStyle = '#fff'
+  context.fillText('⚔', 0, 0)
+  context.restore()
 }
 
 function drawDots(context: CanvasRenderingContext2D, dots: Dot[]) {
@@ -384,7 +432,10 @@ function draw() {
   drawArmies(context)
 
   window.clearTimeout(progressTimer)
-  const marching = props.armies.some((army) => army.arrives_in !== null)
+  // Marches and battles move all the time.
+  const marching = props.armies.some(
+    (army) => army.arrives_in !== null || army.fighting,
+  )
   if (marching || underConstruction.length) {
     progressTimer = window.setTimeout(requestDraw, marching ? 40 : 500)
   }

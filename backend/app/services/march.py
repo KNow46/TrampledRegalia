@@ -39,7 +39,7 @@ def _halt(army: Army, territory_id: int) -> None:
     army.departed_at = army.arrives_at = None
 
 
-def _progress(army: Army, now: datetime) -> float:
+def army_progress(army: Army, now: datetime) -> float:
     """How far it is between territory_id and next_territory_id, from 0 to 1."""
     if army.next_territory_id is None:
         return 0
@@ -79,10 +79,26 @@ async def _lock_and_advance(session: AsyncSession, player_id: int) -> tuple[dict
     return armies, advanced
 
 
+async def halt_where_it_is(session: AsyncSession, army: Army, now: datetime) -> None:
+    """End a march, possibly between two hexes. No commit."""
+    progress = army_progress(army, now)
+    await _clear_path(session, army.id)
+    if progress == 0:
+        _halt(army, army.territory_id)
+    elif progress >= 1:
+        _halt(army, army.next_territory_id)
+    else:
+        army.start_progress = progress
+        army.departed_at = army.arrives_at = None
+    session.add(army)
+
+
 def _own(armies: dict[int, Army], army_id: int) -> Army:
     army = armies.get(army_id)
     if army is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Army not found")
+    if army.battle_id is not None:
+        raise _conflict("The army is fighting")
     return army
 
 
@@ -109,7 +125,7 @@ async def move_army(session: AsyncSession, player: tuple[int, int], army_id: int
 
     armies, _ = await _lock_and_advance(session, player_id)
     army = _own(armies, army_id)
-    progress = _progress(army, utcnow())
+    progress = army_progress(army, utcnow())
 
     def way_from(territory_id: int) -> list[int] | None:
         path = find_path(hex_of[territory_id], hex_of[destination_id], id_of.keys())
@@ -147,15 +163,7 @@ async def move_army(session: AsyncSession, player: tuple[int, int], army_id: int
 
 async def stop_army(session: AsyncSession, player: tuple[int, int], army_id: int) -> None:
     armies, _ = await _lock_and_advance(session, player[0])
-    army = _own(armies, army_id)
-    progress = _progress(army, utcnow())
-    await _clear_path(session, army.id)
-    if progress == 0:
-        _halt(army, army.territory_id)
-    else:
-        army.start_progress = min(1, progress)
-        army.departed_at = army.arrives_at = None
-    session.add(army)
+    await halt_where_it_is(session, _own(armies, army_id), utcnow())
     await _commit(session, player[1])
 
 
@@ -181,7 +189,10 @@ async def merge_armies(session: AsyncSession, player: tuple[int, int], army_id: 
     others = [
         other
         for other in armies.values()
-        if other.id != army.id and other.next_territory_id is None and other.territory_id == army.territory_id
+        if other.id != army.id
+        and other.battle_id is None
+        and other.next_territory_id is None
+        and other.territory_id == army.territory_id
     ]
     for other in others:
         for unit_type, amount in other.units.items():
@@ -210,10 +221,11 @@ async def read_armies(session: AsyncSession, player: tuple[int, int]) -> ArmiesR
                 units=dict(army.units) if own else {},
                 territory_id=army.territory_id,
                 next_territory_id=army.next_territory_id,
-                progress=_progress(army, now),
+                progress=army_progress(army, now),
                 arrives_in=max(0, (army.arrives_at - now).total_seconds()) if moving else None,
                 path=[step.territory_id for step in steps],
                 seconds_per_hex=march_seconds(army.units),
+                fighting=army.battle_id is not None,
             )
         )
     await session.commit()

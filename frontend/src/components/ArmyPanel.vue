@@ -41,7 +41,7 @@ function toggleSplit() {
 
 // Another army, or this one has changed: what was typed no longer fits.
 watch(
-  () => [props.army.id, JSON.stringify(props.army.units)],
+  () => [props.army.id, props.army.fighting, JSON.stringify(props.army.units)],
   () => splitting.value && toggleSplit(),
 )
 
@@ -98,7 +98,8 @@ const standing = computed(() => props.army.next_territory_id === null)
     </p>
 
     <p class="status">
-      <template v-if="marching && !army.own">
+      <template v-if="army.fighting">{{ $t('army.fighting') }}</template>
+      <template v-else-if="marching && !army.own">
         {{ $t('army.onTheMarch') }}
       </template>
       <template v-else-if="marching">
@@ -148,7 +149,7 @@ const standing = computed(() => props.army.next_territory_id === null)
         {{ $t('army.cancel') }}
       </button>
     </div>
-    <div v-else-if="army.own" class="actions">
+    <div v-else-if="army.own && !army.fighting" class="actions">
       <button
         type="button"
         class="button"

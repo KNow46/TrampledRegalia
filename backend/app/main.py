@@ -11,6 +11,7 @@ from .admin import setup_admin
 from .api.router import api_router
 from .core.config import settings
 from .db.session import engine
+from .services.battle import run_battles
 from .services.march import finish_due_marches
 from .services.production import finish_due_constructions
 
@@ -23,8 +24,9 @@ async def _catch_up_forever() -> None:
             async with AsyncSession(engine, expire_on_commit=False) as session:
                 await finish_due_constructions(session)
                 await finish_due_marches(session)
+                await run_battles(session)
         except Exception:  # e.g. the database is busy; the loop must go on
-            logger.exception("Could not finish constructions or marches")
+            logger.exception("Could not finish constructions, marches or battle rounds")
         await asyncio.sleep(1)
 
 

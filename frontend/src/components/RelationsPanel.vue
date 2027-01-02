@@ -129,10 +129,10 @@ function note({ relation, declared }: PlayerRelation) {
 .relations-panel {
   position: absolute;
   z-index: 47;
-  top: 64px;
+  top: 112px;
   right: 12px;
   width: min(100% - 24px, 320px);
-  max-height: calc(100dvh - 160px);
+  max-height: calc(100dvh - 210px);
   overflow-y: auto;
   padding: 12px 16px 16px;
   border-radius: 12px;

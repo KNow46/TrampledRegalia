@@ -16,6 +16,7 @@ from app.repositories.worlds import (
     get_world_nicknames,
 )
 from app.schemas.army import ArmiesRead, ArmyRead, MoveRequest, RecruitRequest, SplitRequest
+from app.schemas.battle import ReportRead, ReportsRead
 from app.schemas.events import ConstructionStarted
 from app.schemas.relations import DeclareRequest, RelationsRead
 from app.schemas.world import (
@@ -33,6 +34,7 @@ from app.services.buildings import read_castle_state, read_field_state, start_up
 from app.services.march import merge_armies, move_army, read_armies, split_army, stop_army
 from app.services.production import read_production_rates, settle_player
 from app.services.relations import declare, read_relations, withdraw
+from app.services.reports import read_report, read_reports
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
 
@@ -345,3 +347,24 @@ async def withdraw_relation(
     player = await _player_ids(session, current_user, world_id)
     await withdraw(session, player, other_id)
     return await read_relations(session, player[0])
+
+
+@router.get("/{world_id}/reports", response_model=ReportsRead)
+async def read_battle_reports(
+    world_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ReportsRead:
+    player_id, _ = await _player_ids(session, current_user, world_id)
+    return await read_reports(session, player_id)
+
+
+@router.get("/{world_id}/reports/{battle_id}", response_model=ReportRead)
+async def read_battle_report(
+    world_id: int,
+    battle_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> ReportRead:
+    player_id, _ = await _player_ids(session, current_user, world_id)
+    return await read_report(session, player_id, battle_id)

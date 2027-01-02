@@ -136,7 +136,9 @@
     "notEnoughUnits": "Not enough units",
     "unitStays": "At least one unit has to stay",
     "playerNotFound": "Player not found",
-    "thatIsYou": "That is you"
+    "thatIsYou": "That is you",
+    "armyFighting": "The army is fighting",
+    "reportNotFound": "Report not found"
   },
   "map": {
     "loading": "Loading map…",
@@ -234,7 +236,8 @@
     "chooseTarget": "Click the destination on the map (or right-click).",
     "owner": "Player: {name}",
     "size": "units: {count}",
-    "onTheMarch": "Marching"
+    "onTheMarch": "Marching",
+    "fighting": "Fighting"
   },
   "relations": {
     "title": "Relations",
@@ -256,5 +259,26 @@
       "neutral": "neutral",
       "enemy": "enemy"
     }
+  },
+  "reports": {
+    "title": "Reports",
+    "back": "Back to the list",
+    "empty": "You have no battle reports yet.",
+    "round": "Round {number}",
+    "attacking": "Attacking ranges:",
+    "noAttacks": "Nobody could attack.",
+    "damage": "damage: {damage}",
+    "loses": "{name} loses {units}",
+    "brought": "Brought: {units}",
+    "left": "Survived: {units}",
+    "nobody": "nobody",
+    "outcome": {
+      "victory": "Victory",
+      "defeat": "Defeat",
+      "undecided": "Undecided"
+    },
+    "arrives": "{name} joins the battle: {units}",
+    "ownSide": "Your side",
+    "otherSide": "Opponents"
   }
 }

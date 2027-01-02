@@ -1,6 +1,7 @@
 """Create a 30x30 world with four players, each with a castle and the six fields around it. For local development only.
 
 To the admin, the second player is an enemy, "ally" is an ally and "neutral" is neutral.
+The admin and the enemy each have an army in the field, facing each other.
 
 Run from backend/:  uv run python -m scripts.seed_dev_world
 """
@@ -18,13 +19,16 @@ from app.core.security import get_password_hash, utcnow
 from app.db.session import engine
 from app.game.relations import Stance
 from app.game.territories import Terrain
-from app.models import Building, Player, PlayerRelation, Territory, User, World
+from app.models import Army, Building, Player, PlayerRelation, Territory, User, World
 from app.repositories.users import get_user_by_email, get_user_by_username
 from app.schemas.auth import normalize_email
 
 WORLD_SIZE = 30
 # (column, row): admin, second player, ally, neutral; close to the admin, so that they are easy to reach
 CASTLES = ((13, 15), (17, 15), (13, 11), (13, 19))
+# Axial offsets from the castles of the admin and the enemy; outside them, as only there armies fight.
+ARMY_NEXT_TO_CASTLE = ((1, 0), (-1, 0))
+ARMY_UNITS = {"swordsman": 5, "spearman": 5, "archer": 5, "knight": 3, "ballista": 1, "catapult": 1}
 OTHER_EMAILS = ("ally@example.com", "neutral@example.com")
 CASTLE_BUILDINGS = {"walls": 7, "forge": 7, "barracks": 7, "well": 7}  # type: level
 BUILDING_HP = 100  # placeholder until there is a game config
@@ -113,6 +117,10 @@ async def seed(session: AsyncSession, admin_email: str, second_email: str, passw
             if territory.has_castle
             for building_type, level in CASTLE_BUILDINGS.items()
         )
+        hexes = {(territory.q, territory.r): territory.id for territory in territories}
+        for position, (dq, dr), player in zip(CASTLES, ARMY_NEXT_TO_CASTLE, players):
+            q, r = _to_axial(*position)
+            session.add(Army(owner_id=player.id, territory_id=hexes[q + dq, r + dr], units=dict(ARMY_UNITS)))
         me, enemy, ally, _ = players
         session.add_all(
             PlayerRelation(player_id=player.id, target_id=target.id, stance=stance)

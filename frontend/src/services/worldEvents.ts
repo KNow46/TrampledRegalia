@@ -27,8 +27,17 @@ export interface RelationsChanged {
   type: 'relations_changed'
 }
 
+/** Only sent to those who took part: a new report is there. */
+export interface BattleEnded {
+  type: 'battle_ended'
+}
+
 export type WorldEvent =
-  TerritoryChanged | ConstructionStarted | ArmiesChanged | RelationsChanged
+  | TerritoryChanged
+  | ConstructionStarted
+  | ArmiesChanged
+  | RelationsChanged
+  | BattleEnded
 
 /** A function for each type of event a view cares about. */
 export type WorldEventHandlers = {

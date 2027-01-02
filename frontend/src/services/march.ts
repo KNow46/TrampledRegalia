@@ -20,6 +20,8 @@ export interface MapArmy {
   /** Territory ids after next_territory_id. */
   path: number[]
   seconds_per_hex: number
+  /** In a battle; takes no orders. */
+  fighting: boolean
   /** On this device's clock; set when received. */
   received_at: number
 }

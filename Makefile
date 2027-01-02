@@ -1,5 +1,5 @@
 DB_FILE ?= backend/app.db
-DB_TABLES := player_relations recruitment_orders army_path_steps armies buildings territories players worlds password_reset_tokens email_verification_tokens users
+DB_TABLES := player_relations recruitment_orders army_path_steps armies battle_participants battles buildings territories players worlds password_reset_tokens email_verification_tokens users
 
 .PHONY: help clean-db db-clean seed-world
 

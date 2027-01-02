@@ -61,6 +61,7 @@ class MapArmyRead(BaseModel):
     arrives_in: float | None  # seconds to next_territory_id
     path: list[int]  # territory ids after next_territory_id; only of own armies
     seconds_per_hex: int
+    fighting: bool  # in a battle; takes no orders
 
 
 class ArmiesRead(BaseModel):
