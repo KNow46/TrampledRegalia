@@ -1,12 +1,12 @@
 DB_FILE ?= backend/app.db
-DB_TABLES := recruitment_orders army_path_steps armies buildings territories players worlds password_reset_tokens email_verification_tokens users
+DB_TABLES := player_relations recruitment_orders army_path_steps armies buildings territories players worlds password_reset_tokens email_verification_tokens users
 
 .PHONY: help clean-db db-clean seed-world
 
 help:
 	@echo "Available targets:"
 	@echo "  clean-db    Remove application data from the SQLite database, keeping schema intact"
-	@echo "  seed-world  Migrate and create a 30x30 development world with two players"
+	@echo "  seed-world  Migrate and create a 30x30 development world with four players"
 	@echo ""
 	@echo "Options:"
 	@echo "  DB_FILE     SQLite database file path (default: $(DB_FILE))"

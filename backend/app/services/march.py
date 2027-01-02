@@ -204,6 +204,7 @@ async def read_armies(session: AsyncSession, player: tuple[int, int]) -> ArmiesR
             MapArmyRead(
                 id=army.id,
                 own=own,
+                owner_id=army.owner_id,
                 owner=nickname,
                 size=sum(army.units.values()),
                 units=dict(army.units) if own else {},

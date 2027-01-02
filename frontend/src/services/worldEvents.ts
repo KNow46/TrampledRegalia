@@ -22,7 +22,13 @@ export interface ArmiesChanged {
   type: 'armies_changed'
 }
 
-export type WorldEvent = TerritoryChanged | ConstructionStarted | ArmiesChanged
+/** Only sent to the two players concerned. */
+export interface RelationsChanged {
+  type: 'relations_changed'
+}
+
+export type WorldEvent =
+  TerritoryChanged | ConstructionStarted | ArmiesChanged | RelationsChanged
 
 /** A function for each type of event a view cares about. */
 export type WorldEventHandlers = {

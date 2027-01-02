@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { ARMY_IMAGES, type ArmyColor, progressAt, spotKey } from '@/map/armies'
+import {
+  ARMY_IMAGES,
+  type ArmyColor,
+  progressAt,
+  RELATION_ARMY_COLORS,
+  spotKey,
+} from '@/map/armies'
 import {
   forEachVisibleHex,
   HEX_HEIGHT,
@@ -12,7 +18,8 @@ import {
 } from '@/map/hex'
 import {
   RELATION_COLORS,
-  type TerritoryRelation,
+  type Relations,
+  relationTo,
   territoryRelation,
 } from '@/map/ownership'
 import { TILE_IMAGES, tileKey } from '@/map/tiles'
@@ -22,6 +29,7 @@ import type { Territory, WorldMap } from '@/services/worlds'
 const props = defineProps<{
   map: WorldMap
   armies: MapArmy[]
+  relations: Relations
   selectedArmyId: number | null
 }>()
 
@@ -83,7 +91,12 @@ const byId = new Map(props.map.territories.map((tile) => [tile.id, tile]))
 // other side (-x), so that they do not hide the player's own.
 const TOKEN = { x: 22, y: 12, width: 42 }
 // Of the dot and the number of units.
-const ARMY_COLORS = { own: '#2a6fd6', other: '#c0362a' }
+const ARMY_COLORS: Record<ArmyColor, string> = {
+  blue: '#2a6fd6',
+  green: '#2e8b3e',
+  red: '#c0362a',
+  neutral: '#6f6a62',
+}
 const DOT_RADIUS = { normal: 4, highlighted: 6.5 }
 // Under the pointer.
 let hoveredArmyId: number | null = null
@@ -196,6 +209,14 @@ function drawRoute(context: CanvasRenderingContext2D, army: MapArmy) {
   context.fill()
 }
 
+interface Dot {
+  x: number
+  y: number
+  own: boolean
+  color: string
+  highlighted: boolean
+}
+
 function drawArmies(context: CanvasRenderingContext2D) {
   const now = Date.now()
   const spots = new Map<string, MapArmy[]>()
@@ -210,15 +231,18 @@ function drawArmies(context: CanvasRenderingContext2D) {
     (a, b) => Number(a[0]!.own) - Number(b[0]!.own),
   )
   // Drawn after all tokens, so that none of them hides a dot.
-  const dots: { x: number; y: number; own: boolean; highlighted: boolean }[] =
-    []
+  const dots: Dot[] = []
   // Several players at one place are stacked upwards.
   const taken = new Map<string, number>()
   for (const group of groups) {
     const shown =
       group.find(({ id }) => id === props.selectedArmyId) ?? group[0]!
     const position = armyPosition(shown, now)
-    const image = armyImages[shown.own ? 'blue' : 'red']
+    const color =
+      RELATION_ARMY_COLORS[
+        relationTo(shown.owner_id, props.map.player_id, props.relations)
+      ]
+    const image = armyImages[color]
     if (!position || !image) continue
     const x = position.x + (shown.own ? TOKEN.x : -TOKEN.x)
     const tokenY = position.y + TOKEN.y
@@ -229,6 +253,7 @@ function drawArmies(context: CanvasRenderingContext2D) {
     dots.push({
       ...position,
       own: shown.own,
+      color: ARMY_COLORS[color],
       highlighted: group.some(
         ({ id }) => id === props.selectedArmyId || id === hoveredArmyId,
       ),
@@ -247,7 +272,7 @@ function drawArmies(context: CanvasRenderingContext2D) {
     const label = group.length > 1 ? `${count} ⚑${group.length}` : `${count}`
     context.font = 'bold 12px sans-serif'
     const box = context.measureText(label).width + 8
-    context.fillStyle = shown.own ? ARMY_COLORS.own : ARMY_COLORS.other
+    context.fillStyle = ARMY_COLORS[color]
     context.fillRect(x - box / 2, y + height / 2 - 5, box, 15)
     context.strokeStyle = '#f0e0bb'
     context.lineWidth = 1
@@ -262,10 +287,7 @@ function drawArmies(context: CanvasRenderingContext2D) {
   drawDots(context, dots)
 }
 
-function drawDots(
-  context: CanvasRenderingContext2D,
-  dots: { x: number; y: number; own: boolean; highlighted: boolean }[],
-) {
+function drawDots(context: CanvasRenderingContext2D, dots: Dot[]) {
   // The highlighted ones last, on top.
   dots.sort((a, b) => Number(a.highlighted) - Number(b.highlighted))
   for (const dot of dots) {
@@ -284,7 +306,7 @@ function drawDots(
       0,
       Math.PI * 2,
     )
-    context.fillStyle = dot.own ? ARMY_COLORS.own : ARMY_COLORS.other
+    context.fillStyle = dot.color
     context.fill()
     context.lineWidth = dot.highlighted ? 2 : 1.5
     context.strokeStyle = '#fff'
@@ -307,7 +329,7 @@ function draw() {
   const top = camera.y - height / 2
   context.translate(-left, -top)
 
-  const highlighted: { tile: Territory; relation: TerritoryRelation }[] = []
+  const highlighted: { tile: Territory; color: string }[] = []
   const underConstruction: Territory[] = []
 
   forEachVisibleHex(
@@ -315,8 +337,14 @@ function draw() {
     (q, r) => {
       const tile = territories.get(key(q, r))
       if (!tile) return
-      const relation = territoryRelation(tile, props.map.player_id)
-      if (relation) highlighted.push({ tile, relation })
+      const relation = territoryRelation(
+        tile,
+        props.map.player_id,
+        props.relations,
+      )
+      if (relation) {
+        highlighted.push({ tile, color: RELATION_COLORS[relation] })
+      }
       if (tile.construction) underConstruction.push(tile)
       const look = tile.has_castle
         ? 'castle'
@@ -337,8 +365,8 @@ function draw() {
   )
 
   // After all tiles, so that neighbouring images do not cover the highlight.
-  for (const { tile, relation } of highlighted) {
-    drawHighlight(context, tile, RELATION_COLORS[relation])
+  for (const { tile, color } of highlighted) {
+    drawHighlight(context, tile, color)
   }
   for (const tile of underConstruction) drawProgress(context, tile)
   const selected = props.armies.find(({ id }) => id === props.selectedArmyId)
@@ -470,7 +498,7 @@ function targetAt(event: MouseEvent) {
   if (tile) emit('target', tile)
 }
 
-watch(() => [props.armies, props.selectedArmyId], requestDraw)
+watch(() => [props.armies, props.selectedArmyId, props.relations], requestDraw)
 
 function endDrag() {
   drag = null
@@ -480,7 +508,7 @@ onMounted(async () => {
   resizeObserver = new ResizeObserver(resize)
   resizeObserver.observe(canvas.value!)
 
-  for (const color of ['blue', 'red'] as const) {
+  for (const color of Object.values(RELATION_ARMY_COLORS)) {
     const token = new Image()
     token.src = `${import.meta.env.BASE_URL}images/${ARMY_IMAGES[color]}`
     token

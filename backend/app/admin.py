@@ -12,7 +12,7 @@ from starlette.requests import Request
 
 from app.core.config import settings
 from app.core.security import verify_password
-from app.models import Army, ArmyPathStep, Building, Player, RecruitmentOrder, Territory, User, World
+from app.models import Army, ArmyPathStep, Building, Player, PlayerRelation, RecruitmentOrder, Territory, User, World
 from app.repositories.users import get_user_by_email, get_user_by_google_sub
 from app.schemas.auth import normalize_email
 from app.services.auth import verify_google_id_token
@@ -121,6 +121,10 @@ class PlayerAdmin(GameModelView, model=Player):
     ]
 
 
+class PlayerRelationAdmin(GameModelView, model=PlayerRelation):
+    form_columns = [PlayerRelation.player_id, PlayerRelation.target_id, PlayerRelation.stance]
+
+
 class TerritoryAdmin(GameModelView, model=Territory):
     form_columns = [
         Territory.world_id,
@@ -193,6 +197,7 @@ def setup_admin(app: FastAPI, engine: AsyncEngine) -> None:
         UserAdmin,
         WorldAdmin,
         PlayerAdmin,
+        PlayerRelationAdmin,
         TerritoryAdmin,
         BuildingAdmin,
         ArmyAdmin,

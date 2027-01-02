@@ -51,6 +51,7 @@ class MapArmyRead(BaseModel):
 
     id: int
     own: bool
+    owner_id: int
     owner: str  # nickname
     size: int  # number of units
     units: dict[str, int]  # empty for other players' armies: what they are made of is not known

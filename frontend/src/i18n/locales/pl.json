@@ -134,7 +134,9 @@
     "armyMarching": "Armia jest w marszu",
     "noWay": "Nie ma tam drogi",
     "notEnoughUnits": "Za mało jednostek",
-    "unitStays": "Przynajmniej jedna jednostka musi zostać"
+    "unitStays": "Przynajmniej jedna jednostka musi zostać",
+    "playerNotFound": "Nie znaleziono gracza",
+    "thatIsYou": "To Twój nick"
   },
   "map": {
     "loading": "Wczytywanie mapy…",
@@ -233,5 +235,26 @@
     "owner": "Gracz: {name}",
     "size": "jednostek: {count}",
     "onTheMarch": "W marszu"
+  },
+  "relations": {
+    "title": "Stosunki",
+    "nickname": "Nick gracza",
+    "ally": "Sojusz",
+    "enemy": "Wróg",
+    "allies": "Sojusznicy",
+    "enemies": "Wrogowie",
+    "offers": "Propozycje sojuszu",
+    "empty": "Nie masz jeszcze wrogów ani sojuszników.",
+    "waiting": "Czeka na odpowiedź",
+    "offered": "Proponuje Ci sojusz",
+    "declaredByThem": "Uznaje Cię za wroga",
+    "accept": "Przyjmij",
+    "withdraw": "Wycofaj",
+    "is": {
+      "own": "Ty",
+      "ally": "sojusznik",
+      "neutral": "neutralny",
+      "enemy": "wróg"
+    }
   }
 }

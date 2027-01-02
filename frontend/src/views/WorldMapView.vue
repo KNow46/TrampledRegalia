@@ -10,6 +10,7 @@ import {
 import { RouterLink, useRoute } from 'vue-router'
 
 import ArmyPanel from '@/components/ArmyPanel.vue'
+import RelationsPanel from '@/components/RelationsPanel.vue'
 import ResourceBar from '@/components/ResourceBar.vue'
 import TerritoryPanel from '@/components/TerritoryPanel.vue'
 import WorldCanvas from '@/components/WorldCanvas.vue'
@@ -22,6 +23,13 @@ import {
   splitArmy,
   stopArmy,
 } from '@/services/march'
+import {
+  declareRelation,
+  fetchRelations,
+  type PlayerRelation,
+  type Stance,
+  withdrawRelation,
+} from '@/services/relations'
 import { watchWorld } from '@/services/worldEvents'
 import {
   type CastleBuilding,
@@ -147,6 +155,55 @@ function onSelect(
   menu.value = selection && isOwn ? selection : null
 }
 
+const relationList = shallowRef<PlayerRelation[]>([])
+const relations = computed(
+  () =>
+    new Map(relationList.value.map((item) => [item.player_id, item.relation])),
+)
+const showRelations = ref(false)
+const relationPending = ref(false)
+const relationError = ref('')
+
+// As with the armies, an answer to an older request must not replace a newer one.
+let relationsRequested = 0
+let relationsShown = 0
+
+async function loadRelations(request: () => Promise<PlayerRelation[]>) {
+  const number = ++relationsRequested
+  const loaded = await request()
+  if (number < relationsShown) return
+  relationsShown = number
+  relationList.value = loaded
+}
+
+async function refreshRelations() {
+  try {
+    await loadRelations(() => fetchRelations(worldId, authStore.token))
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+async function changeRelation(request: () => Promise<PlayerRelation[]>) {
+  relationPending.value = true
+  relationError.value = ''
+  try {
+    await loadRelations(request)
+  } catch (error) {
+    relationError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    relationPending.value = false
+  }
+}
+
+const declare = (nickname: string, stance: Stance) =>
+  changeRelation(() =>
+    declareRelation(worldId, nickname, stance, authStore.token),
+  )
+
+const withdraw = (playerId: number) =>
+  changeRelation(() => withdrawRelation(worldId, playerId, authStore.token))
+
 // The territory whose buildings are shown.
 const territory = shallowRef<Territory | null>(null)
 const canvas = useTemplateRef('canvas')
@@ -194,6 +251,7 @@ function closeOnEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   if (ordering.value) ordering.value = false
   else if (menu.value) menu.value = null
+  else if (showRelations.value) showRelations.value = false
   else selectArmy(null)
 }
 
@@ -234,9 +292,11 @@ onMounted(async () => {
     onConnect: () => {
       void refreshMap()
       void refreshArmies()
+      void refreshRelations()
     },
     on: {
       armies_changed: () => void refreshArmies(),
+      relations_changed: () => void refreshRelations(),
       territory_changed: ({ territory_id, building_type }) =>
         updateTile(territory_id, { building_type, construction: null }),
       construction_started: (event) =>
@@ -259,6 +319,7 @@ onBeforeUnmount(() => {
       :class="{ ordering }"
       :map="map"
       :armies="armies"
+      :relations="relations"
       :selected-army-id="selectedArmyId"
       @select="onSelect"
       @target="sendSelected"
@@ -303,6 +364,7 @@ onBeforeUnmount(() => {
     <ArmyPanel
       v-if="selectedArmy"
       :army="selectedArmy"
+      :relation="relations.get(selectedArmy.owner_id) ?? 'neutral'"
       :here="armiesHere"
       :ordering="ordering"
       :pending="armyPending"
@@ -313,6 +375,24 @@ onBeforeUnmount(() => {
       @split="splitSelected"
       @merge="mergeSelected"
       @close="selectArmy(null)"
+    />
+
+    <button
+      type="button"
+      class="button ghost map-relations"
+      :aria-expanded="showRelations"
+      @click="showRelations = !showRelations"
+    >
+      {{ $t('relations.title') }}
+    </button>
+    <RelationsPanel
+      v-if="showRelations"
+      :relations="relationList"
+      :pending="relationPending"
+      :error-message="relationError"
+      @declare="declare"
+      @withdraw="withdraw"
+      @close="showRelations = false"
     />
 
     <TerritoryPanel
@@ -373,6 +453,14 @@ onBeforeUnmount(() => {
   z-index: 1;
   top: 12px;
   left: 12px;
+}
+
+/* z-index above the darkened edges and level with the other controls. */
+.map-relations {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  right: 12px;
 }
 
 /* Darkened edges draw the eye to the middle of the map. */

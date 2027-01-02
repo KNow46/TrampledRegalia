@@ -12,6 +12,7 @@ from app.models import Building, Player, Territory, User
 from app.repositories.worlds import get_field_buildings, get_players_in_active_worlds, get_territories
 from app.schemas.army import ArmiesRead, ArmyRead, MoveRequest, RecruitRequest, SplitRequest
 from app.schemas.events import ConstructionStarted
+from app.schemas.relations import DeclareRequest, RelationsRead
 from app.schemas.world import (
     BuildingsRead,
     ConstructionRead,
@@ -26,6 +27,7 @@ from app.services.army import cancel_order, read_army_state, recruit
 from app.services.buildings import read_castle_state, read_field_state, start_upgrade
 from app.services.march import merge_armies, move_army, read_armies, split_army, stop_army
 from app.services.production import read_production_rates, settle_player
+from app.services.relations import declare, read_relations, withdraw
 
 router = APIRouter(prefix="/worlds", tags=["worlds"])
 
@@ -303,3 +305,37 @@ async def merge(
     player = await _player_ids(session, current_user, world_id)
     await merge_armies(session, player, army_id)
     return await read_armies(session, player)
+
+
+@router.get("/{world_id}/relations", response_model=RelationsRead)
+async def read_player_relations(
+    world_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> RelationsRead:
+    player_id, _ = await _player_ids(session, current_user, world_id)
+    return await read_relations(session, player_id)
+
+
+@router.put("/{world_id}/relations", response_model=RelationsRead)
+async def declare_relation(
+    world_id: int,
+    payload: DeclareRequest,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> RelationsRead:
+    player = await _player_ids(session, current_user, world_id)
+    await declare(session, player, payload.nickname, payload.stance)
+    return await read_relations(session, player[0])
+
+
+@router.delete("/{world_id}/relations/{other_id}", response_model=RelationsRead)
+async def withdraw_relation(
+    world_id: int,
+    other_id: int,
+    current_user: User = Depends(get_current_verified_user),
+    session: AsyncSession = Depends(get_session),
+) -> RelationsRead:
+    player = await _player_ids(session, current_user, world_id)
+    await withdraw(session, player, other_id)
+    return await read_relations(session, player[0])

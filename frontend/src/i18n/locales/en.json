@@ -134,7 +134,9 @@
     "armyMarching": "The army is on the march",
     "noWay": "There is no way there",
     "notEnoughUnits": "Not enough units",
-    "unitStays": "At least one unit has to stay"
+    "unitStays": "At least one unit has to stay",
+    "playerNotFound": "Player not found",
+    "thatIsYou": "That is you"
   },
   "map": {
     "loading": "Loading map…",
@@ -233,5 +235,26 @@
     "owner": "Player: {name}",
     "size": "units: {count}",
     "onTheMarch": "Marching"
+  },
+  "relations": {
+    "title": "Relations",
+    "nickname": "Player's nickname",
+    "ally": "Alliance",
+    "enemy": "Enemy",
+    "allies": "Allies",
+    "enemies": "Enemies",
+    "offers": "Alliance offers",
+    "empty": "You have no enemies or allies yet.",
+    "waiting": "Waiting for an answer",
+    "offered": "Offers you an alliance",
+    "declaredByThem": "Considers you an enemy",
+    "accept": "Accept",
+    "withdraw": "Withdraw",
+    "is": {
+      "own": "you",
+      "ally": "ally",
+      "neutral": "neutral",
+      "enemy": "enemy"
+    }
   }
 }

@@ -3,6 +3,7 @@ import { apiFetch } from '@/services/api'
 export interface MapArmy {
   id: number
   own: boolean
+  owner_id: number
   /** Nickname. */
   owner: string
   /** Number of units. */

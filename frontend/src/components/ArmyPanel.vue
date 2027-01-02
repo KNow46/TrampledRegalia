@@ -4,10 +4,13 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { secondsLeft, unitCount } from '@/map/armies'
 import { unitIcon } from '@/services/army'
 import type { MapArmy } from '@/services/march'
+import type { Relation } from '@/services/relations'
 import { formatDuration } from '@/services/time'
 
 const props = defineProps<{
   army: MapArmy
+  /** Of the army's owner; only shown for others' armies. */
+  relation: Relation
   /** All armies at the same place, this one included. */
   here: MapArmy[]
   /** Waiting for the player to click the destination. */
@@ -88,8 +91,9 @@ const standing = computed(() => props.army.next_territory_id === null)
       </button>
     </div>
 
-    <p v-if="!army.own" class="owner">
+    <p v-if="!army.own" class="owner" :class="relation">
       {{ $t('army.owner', { name: army.owner }) }} ·
+      {{ $t(`relations.is.${relation}`) }} ·
       {{ $t('army.size', { count: army.size }) }}
     </p>
 
@@ -243,8 +247,15 @@ h2 {
 }
 
 .owner {
-  color: #ff9d85;
   font-weight: 700;
+}
+
+.owner.enemy {
+  color: #ff9d85;
+}
+
+.owner.ally {
+  color: #93dc8c;
 }
 
 .status,

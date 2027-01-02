@@ -53,6 +53,20 @@ class Player(SQLModel, table=True):
     hunger: float = Field(default=0, sa_column_kwargs={"server_default": "0"})
 
 
+class PlayerRelation(SQLModel, table=True):
+    """What one player declares about another. No row = neutral."""
+
+    __tablename__ = "player_relations"
+    __table_args__ = (
+        CheckConstraint("player_id != target_id", name="not_with_self"),
+        CheckConstraint("stance IN ('ally', 'enemy')", name="known_stance"),
+    )
+
+    player_id: int = Field(foreign_key="players.id", ondelete="CASCADE", primary_key=True)
+    target_id: int = Field(foreign_key="players.id", ondelete="CASCADE", primary_key=True, index=True)
+    stance: str = Field(max_length=16)
+
+
 class Territory(SQLModel, table=True):
     """One hex in axial coordinates."""
 

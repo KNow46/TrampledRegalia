@@ -1,6 +1,14 @@
 import type { MapArmy } from '@/services/march'
+import type { Relation } from '@/services/relations'
 
 export type ArmyColor = 'blue' | 'green' | 'red' | 'neutral'
+
+export const RELATION_ARMY_COLORS: Record<Relation, ArmyColor> = {
+  own: 'blue',
+  ally: 'green',
+  enemy: 'red',
+  neutral: 'neutral',
+}
 
 /** Paths relative to public/images/. */
 export const ARMY_IMAGES: Record<ArmyColor, string> = {

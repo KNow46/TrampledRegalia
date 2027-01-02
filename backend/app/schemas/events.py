@@ -35,3 +35,9 @@ class ArmiesChanged(WorldEvent):
     """
 
     type: Literal["armies_changed"] = "armies_changed"
+
+
+class RelationsChanged(WorldEvent):
+    """Private: only for the two players concerned; the client reads the relations again."""
+
+    type: Literal["relations_changed"] = "relations_changed"
